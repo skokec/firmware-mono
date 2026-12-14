@@ -181,7 +181,7 @@ rows follow this order:
 |---|---|
 | Tracking | Status, Pause Tracking or Resume Tracking, Stop Tracking |
 | Settings | Operations, Display & Touch, Hardware Test, Clear Data, Setup Guide, About Device |
-| Operations | Measurement Interval, CO2 Calibration, GPS Mode, Buzzer, Local Server (Stationary only) |
+| Operations | Measurement Interval, CO2 Calibration, GPS Mode, Buzzer, Local Server and Charge Limit (both Stationary only) |
 | Display & Touch | Pinned Chart, Temperature Unit, Altitude Unit, PM Display, Auto Lock, LED Indicator, LED Brightness, Touch LED (V1 only) |
 | Hardware Test | Peripheral Test, GPS Test, Accelerometer Test, Battery Calibration (V1 only), Play Melody |
 
@@ -343,6 +343,7 @@ pairs so display ordering cannot change persisted mode identities.
 | Clear Data | Action row | Opens confirm dialog |
 | Buzzer | `Buzzer: Off / On` | Off, On |
 | Local Server | `Local Server` | Disable, Enable; default Enable; Stationary only |
+| Charge Limit | `Charge Limit` | Limit to 60%, 100% until unplug. See [Stationary charge limit](power_management.md#stationary-charge-limit) |
 | Play Melody | Hardware Test action row | Chime, Tetris |
 
 LED Indicator appears above LED Brightness in Display & Touch. Brightness omits

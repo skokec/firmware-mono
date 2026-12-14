@@ -68,6 +68,7 @@ static constexpr uint8_t TOUCH_LED_COUNT = 3;
 static const char *const BUZZER_OPTIONS[] = {"Off", "On"};
 static constexpr uint8_t BUZZER_COUNT = 2;
 
+static const char *const CHARGE_OPTIONS[] = {"Limit to 60%", "100% until unplug"};
 static const char *const LOCAL_SERVER_OPTIONS[] = {"Disable", "Enable"};
 static constexpr uint8_t LOCAL_SERVER_COUNT = 2;
 
@@ -601,7 +602,8 @@ void UIManager::sync_settings(const GoSettings &s) {
   _setting_buzzer_volume = s.buzzer_enabled ? 1 : 0;
   _setting_local_server = s.local_server_enabled ? 1 : 0;
   if (_setting_mode != OperatingMode::Stationary) {
-    if (_screen == Screen::SettingsChoice && _editing_setting_id == SettingId::LocalServer) {
+    if (_screen == Screen::SettingsChoice && (_editing_setting_id == SettingId::LocalServer ||
+                                              _editing_setting_id == SettingId::ChargeLimit)) {
       _screen = Screen::Operations;
     }
     if (_screen == Screen::Operations) {
@@ -1024,8 +1026,8 @@ void UIManager::browse_metric(int delta) {
 
 const UIManager::SettingId *UIManager::group_items(Screen screen, uint8_t &count) const {
   static constexpr SettingId OPERATIONS[] = {SettingId::MeasureInterval, SettingId::Co2Calibration,
-                                             SettingId::GpsMode, SettingId::Buzzer,
-                                             SettingId::LocalServer};
+                                             SettingId::GpsMode,         SettingId::Buzzer,
+                                             SettingId::LocalServer,     SettingId::ChargeLimit};
   static constexpr SettingId DISPLAY_TOUCH[] = {
       SettingId::PinnedChart,       SettingId::Units,    SettingId::AltitudeUnit,
       SettingId::PmDisplay,         SettingId::AutoLock, SettingId::BackLedIndicator,
@@ -1036,7 +1038,7 @@ const UIManager::SettingId *UIManager::group_items(Screen screen, uint8_t &count
   if (screen == Screen::Operations) {
     count = sizeof(OPERATIONS) / sizeof(OPERATIONS[0]);
     if (_setting_mode != OperatingMode::Stationary) {
-      --count; // Local Server is the final item and only available in Stationary.
+      count -= 2; // Local Server and Charge Limit are Stationary-only.
     }
     return OPERATIONS;
   }
@@ -1086,6 +1088,8 @@ uint8_t UIManager::setting_option_count(SettingId setting_id) const {
     return TOUCH_LED_COUNT;
   case SettingId::Buzzer:
     return BUZZER_COUNT;
+  case SettingId::ChargeLimit:
+    return sizeof(CHARGE_OPTIONS) / sizeof(CHARGE_OPTIONS[0]);
   case SettingId::LocalServer:
     return LOCAL_SERVER_COUNT;
   case SettingId::PlayMelody:
@@ -1128,6 +1132,8 @@ uint8_t UIManager::setting_current_option(SettingId setting_id) const {
     return _setting_touch_led;
   case SettingId::Buzzer:
     return _setting_buzzer_volume;
+  case SettingId::ChargeLimit:
+    return _full_charge ? 1 : 0;
   case SettingId::LocalServer:
     return _setting_local_server;
   case SettingId::PlayMelody:
@@ -1406,6 +1412,10 @@ UIActionResult UIManager::dispatch_settings_choice(InputSource source, InputType
         apply_setting_choice(option_index);
         result.action = UIAction::PlayMelody;
         result.melody = static_cast<MelodySelect>(option_index + 1);
+      } else if (_editing_setting_id == SettingId::ChargeLimit) {
+        result.action = UIAction::SetChargeLimit;
+        result.full_charge = option_index == 1;
+        navigate_back();
       } else if (_editing_setting_id == SettingId::Mode) {
         // Mode change has its own UIAction with the new mode.
         apply_setting_choice(option_index);
@@ -1961,6 +1971,9 @@ void UIManager::populate_settings_group_rows(DisplayValues &v) const {
     case SettingId::Buzzer:
       (void)snprintf(label, sizeof(label), "Buzzer: %s", BUZZER_OPTIONS[_setting_buzzer_volume]);
       break;
+    case SettingId::ChargeLimit:
+      (void)snprintf(label, sizeof(label), "Charge Limit");
+      break;
     case SettingId::LocalServer:
       (void)snprintf(label, sizeof(label), "Local Server");
       break;
@@ -2022,6 +2035,9 @@ void UIManager::populate_settings_choice_rows(DisplayValues &v) const {
     break;
   case SettingId::Buzzer:
     options = BUZZER_OPTIONS;
+    break;
+  case SettingId::ChargeLimit:
+    options = CHARGE_OPTIONS;
     break;
   case SettingId::LocalServer:
     options = LOCAL_SERVER_OPTIONS;

@@ -28,7 +28,7 @@ For AGo, the power service also manages:
   `ShipModeRequest::UnderTemperature` or `ShipModeRequest::OverTemperature`.
   An invalid NTC reading disables charging only and does not request shutdown
 - **Charge completion:** the charger terminates and recharges autonomously on
-  V1 and V2. Fuel-gauge percentage and FC do not disable charging
+  V1 and V2, subject to the [Stationary charge limit](#stationary-charge-limit)
 - **BMS watchdog wrapper:** `set_watchdog_timeout_ms()` forwards to the
   HAL without adding policy
 
@@ -716,8 +716,7 @@ Initialization enables termination and selects recharge at 100 mV below the
 configured charge voltage, with readback before enabling charging. Existing
 per-board charging and termination currents are retained.
 
-Gauge SOC and FC remain telemetry; they neither stop charging nor restart it
-at 95%. V2 clears BQ27742 `FCFET` so FC cannot interrupt the final taper through
+For a full charge, the charger decides when to stop. V2 clears BQ27742 `FCFET` so FC cannot interrupt the final taper through
 the gauge's charge FET. Other gauge protection controls are preserved.
 
 Temperature protection and explicit manual inhibits still disable charging.
@@ -727,6 +726,24 @@ retried on a later poll.
 The status bar follows charger activity: the bolt can remain visible at 100%
 while charging continues. The plug icon means external power is present and
 charging is inactive; that alone is not proof of a successfully completed cycle.
+
+### Stationary charge limit
+
+In Stationary mode, Go pauses battery charging at 60% and resumes at 55%.
+The five-point gap avoids switching repeatedly near the limit. The charger
+keeps the USB power path active. Go does not deliberately drain a battery
+that starts above 60%.
+
+Choose **Settings > Operations > Charge Limit > 100% until unplug** with USB
+connected to request a full charge. Select **Limit to 60%** to cancel.
+The override also ends on detected USB removal, a mode change or a restart.
+Portable, Energy Saving and powered-off charging use normal charge termination.
+
+The 30-second battery poll uses the [reported percentage](#soc-source-preference).
+A missing or invalid percentage preserves the previous decision. Charging can
+overshoot the threshold between polls. The five-second status poll can also
+detect unplugging. Thermal and manual blocks take priority over both selections.
+A failed charger command is retried on the next poll.
 
 ## Shutdown (QoN / Ship Mode)
 

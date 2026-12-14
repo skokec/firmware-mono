@@ -33,7 +33,8 @@ enum class UIAction : uint8_t {
   StopTracking,
   PauseTracking,
   ResumeTracking,
-  ChangeMode,      ///< Accompanied by UIActionResult::new_mode.
+  ChangeMode, ///< Accompanied by UIActionResult::new_mode.
+  SetChargeLimit,
   SettingsChanged, ///< UI Manager updated internal settings state.
   ClearData,
   CalibrateCo2,
@@ -89,6 +90,7 @@ enum class ProvisioningUiState : uint8_t {
 
 struct UIActionResult {
   UIAction action = UIAction::None;
+  bool full_charge = false;
   OperatingMode new_mode = OperatingMode::Offline;
   uint8_t tag_index = 0;
   const char *tag_label = nullptr; ///< Points to static tag label string.
@@ -243,6 +245,8 @@ public:
   /// Clear an expired message; pending submissions do not expire.
   bool clear_expired_snackbar(uint32_t now_ms);
 
+  void sync_full_charge(bool active) { _full_charge = active; }
+
   /// Synchronize internal setting state from persisted GoSettings.
   /// Called by the orchestrator once after loading settings from NVS.
   void sync_settings(const GoSettings &settings);
@@ -332,6 +336,7 @@ private:
     TouchLed,
     Buzzer,
     LocalServer,
+    ChargeLimit,
     PlayMelody,
     Co2Calibration,
     ClearData,
@@ -395,8 +400,9 @@ private:
   uint8_t _setting_back_led_indicator = 0;  // 0="AQI"
   uint8_t _setting_touch_led = 0;           // 0="Off"
   uint8_t _setting_buzzer_volume = 0;       // 0="Off"
-  uint8_t _setting_local_server = 1;        // 0="Disable", 1="Enable"
-  uint8_t _setting_melody = 0;              // 0="Off"
+  bool _full_charge = false;
+  uint8_t _setting_local_server = 1; // 0="Disable", 1="Enable"
+  uint8_t _setting_melody = 0;       // 0="Off"
 
   // Snackbar
   char _snackbar_text[48] = {};

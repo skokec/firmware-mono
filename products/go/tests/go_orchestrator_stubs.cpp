@@ -769,6 +769,18 @@ void PowerService::set_bms(BmsDevice *bms) { _bms = bms; }
 
 void PowerService::set_fuel_gauge(FuelGaugeDevice * /*fg*/) {}
 
+void PowerService::set_stationary(bool enabled) {
+  _stationary = enabled;
+  if (!enabled) {
+    _full_charge_override = false;
+  }
+}
+
+bool PowerService::set_full_charge_override(bool enabled) {
+  _full_charge_override = enabled && _stationary;
+  return _full_charge_override == enabled;
+}
+
 PowerSnapshot PowerService::poll_bms(bool /*pm_invalid_hint*/) {
   test_spy::bms_polled = true;
   ++test_spy::bms_poll_count;

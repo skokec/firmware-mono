@@ -3082,6 +3082,31 @@ TEST_CASE("UIManager: every chart extracts its own valid history", "[UIManager][
   CHECK(v.chart_min == 1013.0f);
 }
 
+TEST_CASE("Stationary charge limit offers a temporary full charge", "[UIManager][settings]") {
+  UIManager ui(DEFAULT_UI_CONFIG);
+  GoSettings settings{};
+  settings.operating_mode = OperatingMode::Stationary;
+  ui.sync_settings(settings);
+  go_to_group(ui, "Operations");
+  open_row(ui, "Charge Limit");
+  check_rows(ui, {"Exit", "Back", "Limit to 60%", "100% until unplug"});
+  CHECK(ui.build_values(make_default_ctx()).selected_row == 2);
+  auto action = open_row(ui, "100% until unplug");
+  CHECK(action.action == UIAction::SetChargeLimit);
+  CHECK(action.full_charge);
+  ui.sync_full_charge(true);
+  open_row(ui, "Charge Limit");
+  CHECK(ui.build_values(make_default_ctx()).selected_row == 3);
+  action = open_row(ui, "Limit to 60%");
+  CHECK(action.action == UIAction::SetChargeLimit);
+  CHECK_FALSE(action.full_charge);
+  open_row(ui, "Charge Limit");
+  settings.operating_mode = OperatingMode::Offline;
+  ui.sync_settings(settings);
+  CHECK(ui.current_screen() == Screen::Operations);
+  CHECK(ui.build_values(make_default_ctx()).row_count == 6);
+}
+
 TEST_CASE("UIManager: Local Server is only visible in Stationary and retains its selection",
           "[UIManager][settings][local-server]") {
   UIManager ui(DEFAULT_UI_CONFIG);
@@ -3090,7 +3115,7 @@ TEST_CASE("UIManager: Local Server is only visible in Stationary and retains its
   ui.sync_settings(settings);
   go_to_group(ui, "Operations");
   check_rows(ui, {"Exit", "Back", "Measure Int.: 10s", "CO2 Calibration", "GPS: When tracking",
-                  "Buzzer: Off", "Local Server"});
+                  "Buzzer: Off", "Local Server", "Charge Limit"});
   open_row(ui, "Local Server");
   check_rows(ui, {"Exit", "Back", "Disable", "Enable"});
   CHECK(ui.build_values(make_default_ctx()).selected_row == 3);

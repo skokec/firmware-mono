@@ -947,6 +947,41 @@
       ]
     },
     {
+      "id": "go.power.stationary-charge-limit",
+      "title": "Stationary mode keeps measuring while charging pauses",
+      "objective": "Verify the USB power path and charging icons on the device.",
+      "category": "Power",
+      "sub_category": "USB",
+      "applicability": [
+        "V1",
+        "V2"
+      ],
+      "setup": [
+        "Go is in Stationary mode at room temperature with 60% to 80% battery charge.",
+        "A USB power source and inline USB power meter are available."
+      ],
+      "steps": [
+        {
+          "action": "Connect USB, select Settings > Operations > Charge Limit > Limit to 60% and watch Home for two measurement intervals plus 40 seconds.",
+          "expected_result": "The plug appears without the bolt. The meter shows USB power draw and measurements continue without a restart."
+        },
+        {
+          "action": "Choose 100% until unplug in the same menu and observe Home for 40 seconds.",
+          "expected_result": "The charging bolt appears and USB power draw increases."
+        },
+        {
+          "action": "Disconnect USB for 15 seconds, reconnect and observe Home for 40 seconds.",
+          "expected_result": "The plug returns without a sustained charging bolt. Go continues measuring."
+        }
+      ],
+      "cleanup": [
+        "Disconnect USB and return Home."
+      ],
+      "references": [
+        "products/go/docs/power_management.md"
+      ]
+    },
+    {
       "id": "go.power.charging-only-power",
       "title": "Power starts Go from the charging screen",
       "objective": "Verify USB connection shows the charging screen and pressing Power starts normal operation.",

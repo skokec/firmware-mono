@@ -217,6 +217,11 @@ public:
   ///   call sites that don't track PM validity.
   PowerSnapshot poll_bms(bool pm_invalid_hint = false);
 
+  /// Stationary mode limits charging by default. A full charge lasts for this USB session.
+  void set_stationary(bool enabled);
+  bool set_full_charge_override(bool enabled);
+  bool full_charge_override() const { return _full_charge_override; }
+
   /// Factory-learning poll: a normal poll_bms() plus the learning-only fields
   /// (packed fg_learning_flags incl. the extra CONTROL_STATUS read,
   /// external_input_present, edv_cutoff_reached). Used only by the factory
@@ -449,9 +454,16 @@ private:
 
   // --- Battery temperature state ---
 
-  /// True while charging is held off because the battery temperature is
-  /// invalid or outside the charging range. Edge-triggered: only issue
-  /// set_charge_enable(false / true) on state transitions, not every poll.
+  static constexpr float CHARGE_LIMIT_PERCENT = 60.0f;
+  static constexpr float CHARGE_RESUME_PERCENT = 55.0f;
+  void observe_power_source(BmsPowerSource source);
+  void apply_charge_policy(bool force = false);
+
+  bool _stationary = false;
+  bool _external_power = false;
+  bool _full_charge_override = false;
+  bool _limit_reached = false;
+  bool _charge_disabled = false; // Last successful command, independent of desired state.
   bool _thermal_charge_disabled = false;
 
   /// Explicit inhibit used by the learning workflow; survives thermal recovery.

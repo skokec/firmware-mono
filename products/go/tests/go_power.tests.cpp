@@ -1930,6 +1930,73 @@ TEST_CASE("poll_bms: SOC source switching with FG", "[PowerService][fg][poll_bms
       .SIDE_EFFECT(_1.charging_state = charge_state; _1.power_source = source)                     \
       .RETURN(true)
 
+TEST_CASE("Stationary charging uses hysteresis and a USB session override",
+          "[PowerService][charge_limit]") {
+  MockBmsDevice bms;
+  PowerService svc(&bms, test_gpio_hal, DEFAULT_CONFIG);
+  float pct = 60;
+  int16_t temperature = 25;
+  BmsPowerSource source = BmsPowerSource::UsbSdp;
+  ALLOW_CALL(bms, read_telemetry(trompeloeil::_))
+      .LR_SIDE_EFFECT(_1.battery_voltage = 3.9f; _1.battery_temperature_c = temperature)
+      .RETURN(true);
+  ALLOW_CALL(bms, get_battery_percentage(trompeloeil::_)).LR_SIDE_EFFECT(*_1 = pct).RETURN(true);
+  ALLOW_CALL(bms, read_status(trompeloeil::_))
+      .LR_SIDE_EFFECT(_1.power_source = source)
+      .RETURN(true);
+  svc.set_stationary(true);
+  {
+    REQUIRE_CALL(bms, set_charge_enable(false)).RETURN(true);
+    svc.poll_bms();
+  }
+  SECTION("hold through noise and invalid readings, retry failed release") {
+    {
+      FORBID_CALL(bms, set_charge_enable(trompeloeil::_));
+      for (float sample : {59.0f, -1.0f, 56.0f}) {
+        pct = sample;
+        svc.poll_bms();
+      }
+    }
+    pct = 55;
+    {
+      REQUIRE_CALL(bms, set_charge_enable(true)).RETURN(false);
+      svc.poll_bms();
+    }
+    REQUIRE_CALL(bms, set_charge_enable(true)).RETURN(true);
+    svc.poll_bms();
+  }
+  SECTION("fast status poll observes unplug and restores limit") {
+    {
+      REQUIRE_CALL(bms, set_charge_enable(true)).RETURN(true);
+      CHECK(svc.set_full_charge_override(true));
+      svc.poll_bms();
+      CHECK(svc.full_charge_override());
+    }
+    source = BmsPowerSource::None;
+    BmsStatus status{};
+    REQUIRE_CALL(bms, set_charge_enable(false)).RETURN(true);
+    CHECK(svc.poll_status(status));
+    CHECK_FALSE(svc.full_charge_override());
+    CHECK_FALSE(svc.set_full_charge_override(true));
+  }
+  SECTION("leaving Stationary restores ordinary charging") {
+    REQUIRE_CALL(bms, set_charge_enable(true)).RETURN(true);
+    svc.set_stationary(false);
+    CHECK_FALSE(svc.set_full_charge_override(true));
+  }
+  SECTION("override cannot undo thermal protection") {
+    {
+      FORBID_CALL(bms, set_charge_enable(trompeloeil::_));
+      temperature = 50;
+      svc.poll_bms();
+      CHECK(svc.set_full_charge_override(true));
+    }
+    temperature = 25;
+    REQUIRE_CALL(bms, set_charge_enable(true)).RETURN(true);
+    svc.poll_bms();
+  }
+}
+
 TEST_CASE("poll_bms: gauge full and SOC never control normal charging",
           "[PowerService][full_charge][fg]") {
   MockBmsDevice mock_bms;

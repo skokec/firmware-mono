@@ -249,9 +249,7 @@ PowerSnapshot PowerService::poll_bms(bool pm_invalid_hint) {
   if (!battery_temperature_valid) {
     if (!_thermal_charge_disabled) {
       AG_LOGW(TAG, "battery temperature invalid -> disable charging");
-      if (_bms != nullptr && _bms->set_charge_enable(false)) {
-        _thermal_charge_disabled = true;
-      }
+      _thermal_charge_disabled = true;
     }
   } else {
     const int16_t batt_temp = telemetry.battery_temperature_c;
@@ -267,27 +265,31 @@ PowerSnapshot PowerService::poll_bms(bool pm_invalid_hint) {
               "battery temperature %d°C outside discharge range %d-%d°C -> requesting "
               "ship mode",
               batt_temp, DISCHARGE_MIN_TEMPERATURE_C, DISCHARGE_MAX_TEMPERATURE_C);
-      if (!_thermal_charge_disabled) {
-        if (_bms != nullptr && _bms->set_charge_enable(false)) {
-          _thermal_charge_disabled = true;
-        }
-      }
+      _thermal_charge_disabled = true;
       status.ship_mode_request = batt_temp < DISCHARGE_MIN_TEMPERATURE_C
                                      ? ShipModeRequest::UnderTemperature
                                      : ShipModeRequest::OverTemperature;
     } else if (!charge_allowed && !_thermal_charge_disabled) {
       AG_LOGW(TAG, "battery temperature %d°C outside charge range %d-%d°C -> disable charging",
               batt_temp, CHARGE_MIN_TEMPERATURE_C, CHARGE_MAX_TEMPERATURE_C);
-      if (_bms != nullptr && _bms->set_charge_enable(false)) {
-        _thermal_charge_disabled = true;
-      }
+      _thermal_charge_disabled = true;
     } else if (charge_recovery_allowed && _thermal_charge_disabled) {
       AG_LOGI(TAG, "battery temperature recovered to %d°C", batt_temp);
-      if (_manual_charge_disabled || (_bms != nullptr && _bms->set_charge_enable(true))) {
-        _thermal_charge_disabled = false;
-      }
+      _thermal_charge_disabled = false;
     }
   }
+
+  // Keep the previous decision across missing readings and inside the dead band.
+  const float pct = status.battery_percentage;
+  if (pct >= CHARGE_LIMIT_PERCENT && pct <= 100.0f) {
+    _limit_reached = true;
+  } else if (pct >= 0.0f && pct <= CHARGE_RESUME_PERCENT) {
+    _limit_reached = false;
+  }
+  if (status_ok) {
+    observe_power_source(bms_status.power_source);
+  }
+  apply_charge_policy();
 
   return status;
 }
@@ -369,11 +371,48 @@ bool PowerService::set_charge_current_ma(uint16_t current_ma) {
   return _bms != nullptr && _bms->set_charge_current_ma(current_ma);
 }
 
+void PowerService::set_stationary(bool enabled) {
+  _stationary = enabled;
+  if (!enabled) {
+    _full_charge_override = false;
+  }
+  apply_charge_policy();
+}
+
+bool PowerService::set_full_charge_override(bool enabled) {
+  if (enabled && (!_stationary || !_external_power)) {
+    return false;
+  }
+  _full_charge_override = enabled;
+  apply_charge_policy();
+  return true;
+}
+
+void PowerService::observe_power_source(BmsPowerSource source) {
+  if (source == BmsPowerSource::None || source == BmsPowerSource::OtgMode) {
+    _external_power = false;
+    _full_charge_override = false;
+  } else if (bms_power_source_has_external_input(source)) {
+    _external_power = true;
+  }
+}
+
+void PowerService::apply_charge_policy(bool force) {
+  const bool limited = _stationary && !_full_charge_override && _limit_reached;
+  const bool disable = _thermal_charge_disabled || _manual_charge_disabled || limited;
+  if (_bms == nullptr || (!force && disable == _charge_disabled)) {
+    return;
+  }
+  if (_bms->set_charge_enable(!disable)) {
+    _charge_disabled = disable;
+  } else {
+    AG_LOGW(TAG, "charge enable write failed, retry on next poll");
+  }
+}
+
 void PowerService::set_manual_charge_disabled(bool disabled) {
   _manual_charge_disabled = disabled;
-  if (_bms != nullptr) {
-    _bms->set_charge_enable(!disabled && !_thermal_charge_disabled);
-  }
+  apply_charge_policy(true);
 }
 
 bool PowerService::set_chemistry_4v2() {
@@ -437,6 +476,8 @@ bool PowerService::poll_status(BmsStatus &status) {
     AG_LOGW(TAG, "poll_status: read_status() failed");
     return false;
   }
+  observe_power_source(status.power_source);
+  apply_charge_policy();
   return true;
 }
 

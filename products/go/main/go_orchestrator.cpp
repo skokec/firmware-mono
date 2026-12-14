@@ -206,6 +206,7 @@ void Orchestrator::init(WakeCause cause, const BootHandoff &handoff) {
 
   // Mode always comes from persisted settings (NVS) — single source of truth
   _mode = _settings.operating_mode;
+  _svc.power_service.set_stationary(_mode == OperatingMode::Stationary);
 
   // --- Restore RTC state for wake-from-sleep cases ---
   _tracking_timing = TrackingTiming{};
@@ -1475,6 +1476,7 @@ void Orchestrator::on_input(const InputEventData &input) {
 
   // Unlocked: forward to UI Manager
   const Screen screen_before = _svc.ui_manager.current_screen();
+  _svc.ui_manager.sync_full_charge(_svc.power_service.full_charge_override());
   UIActionResult result = _svc.ui_manager.handle_input(input.source, input.type);
 
   switch (result.action) {
@@ -1492,6 +1494,11 @@ void Orchestrator::on_input(const InputEventData &input) {
     break;
   case UIAction::ChangeMode:
     change_mode(result.new_mode);
+    break;
+  case UIAction::SetChargeLimit:
+    if (!_svc.power_service.set_full_charge_override(result.full_charge)) {
+      _svc.ui_manager.show_snackbar("Connect USB first");
+    }
     break;
   case UIAction::SettingsChanged:
     apply_settings_change();
@@ -2205,6 +2212,7 @@ bool Orchestrator::activate_settings_candidate(const GoSettings &candidate, bool
   const GoSettings previous_settings = _settings;
   _settings = candidate;
   _mode = _settings.operating_mode;
+  _svc.power_service.set_stationary(_mode == OperatingMode::Stationary);
   apply_settings_runtime_delta(previous_settings, previous_mode, persist);
   publish_local_snapshots();
   return true;

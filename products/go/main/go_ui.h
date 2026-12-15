@@ -372,7 +372,7 @@ private:
   uint8_t _tag_scroll_start = 0;
 
   // Level editing is local until the user saves a boundary or picks a color.
-  enum class LevelPage : uint8_t { List, Detail, Start, Brightness, Color, Reset };
+  enum class LevelPage : uint8_t { List, Detail, Start, Brightness, Color, DimPreset, Reset };
   LevelPage _level_page = LevelPage::List;
   uint8_t _level_row = FIRST_CONTENT_ROW;
   uint8_t _level = 0;

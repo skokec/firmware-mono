@@ -3210,3 +3210,27 @@ TEST_CASE("LED brightness edits one range at a time", "[UIManager][settings][led
   CHECK(settings.led_profiles[1] == CO2_LEVELS);
   CHECK(settings.back_led_brightness == LedBrightness::Off);
 }
+
+TEST_CASE("Dim low levels needs confirmation and keeps custom colors and starts",
+          "[UIManager][settings][led]") {
+  UIManager ui(DEFAULT_UI_CONFIG);
+  GoSettings settings{};
+  settings.led_profiles[0].starts[1] = 18;
+  settings.led_profiles[0].colors[0] = 6;
+  ui.sync_settings(settings);
+  go_to_group(ui, "LED Levels");
+  open_row(ui, "Dim low levels");
+  press(ui, InputSource::TouchEnter); // Back
+  ui.apply_to_settings(settings);
+  CHECK(settings.led_profiles[0].percent[0] == 100);
+  open_row(ui, "Dim low levels");
+  CHECK(open_row(ui, "Apply dim preset?").action == UIAction::SettingsChanged);
+  ui.apply_to_settings(settings);
+  const auto &profile = settings.led_profiles[0];
+  CHECK(profile.percent[0] == 2);
+  CHECK(profile.percent[3] == 100);
+  CHECK(profile.starts[1] == 18);
+  CHECK(profile.colors[0] == 6);
+  CHECK(settings.led_profiles[1] == CO2_LEVELS);
+  CHECK(settings.back_led_brightness == LedBrightness::Off);
+}

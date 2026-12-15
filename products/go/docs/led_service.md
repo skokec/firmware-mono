@@ -142,6 +142,10 @@ means orange starts at 15 µg/m³ and ends just before the next start.
 - Choose Starts at, use the ±1, ±10 or ±100 controls, then Save. Back
   discards the draft. The first level starts at zero. Other starts stay
   between adjacent levels, up to 500 AQI, 10000 ppm or 1000 µg/m³.
+- Choose Dim low levels and confirm to set the six levels to 2%, 10%, 35%,
+  100%, 100% and 100% in ascending order. This preserves colors, thresholds
+  and the master limit. Select Bright for full output from red onward with
+  the default colors.
 - Brightness sets each level from 0% to 100% in 1% steps. Use ±100 for
   either endpoint. Choose Save to apply. Existing profiles start at 100%.
   LED Brightness is the master limit. For example, choose Bright, then set

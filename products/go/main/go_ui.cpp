@@ -1372,7 +1372,9 @@ UIActionResult UIManager::dispatch_settings(InputSource source, InputType type) 
 // The first two rows are always Exit and Back. The first level has no
 // editable lower bound. Keep the same detail row selected after a choice.
 static constexpr int LEVEL_STEPS[] = {-100, -10, -1, 1, 10, 100};
-static constexpr uint8_t RESET_ROW = 2 + LedProfile::LEVELS;
+static constexpr uint8_t PRESET_ROW = 2 + LedProfile::LEVELS;
+static constexpr uint8_t RESET_ROW = PRESET_ROW + 1;
+static_assert(RESET_ROW < MAX_LIST_ROWS);
 static constexpr uint8_t COLOR_ROW = 2;
 static constexpr uint8_t BRIGHTNESS_ROW = 3;
 static constexpr uint8_t START_ROW = 4;
@@ -1388,6 +1390,7 @@ uint8_t UIManager::level_row_count() const {
     return 3 + std::size(LEVEL_STEPS);
   case LevelPage::Color:
     return 2 + std::size(LedProfile::COLORS);
+  case LevelPage::DimPreset:
   case LevelPage::Reset:
     return 3;
   }
@@ -1410,6 +1413,7 @@ void UIManager::populate_level_rows(DisplayValues &v) const {
                LedProfile::COLORS[profile.colors[i]]);
       copy_row(v, 2 + i, label, false);
     }
+    copy_row(v, PRESET_ROW, "Dim low levels", false);
     copy_row(v, RESET_ROW, "Reset levels", false);
     break;
   case LevelPage::Detail:
@@ -1438,6 +1442,9 @@ void UIManager::populate_level_rows(DisplayValues &v) const {
     for (uint8_t i = 0; i < std::size(LedProfile::COLORS); ++i)
       copy_row(v, 2 + i, LedProfile::COLORS[i], false);
     break;
+  case LevelPage::DimPreset:
+    copy_row(v, 2, "Apply dim preset?", false);
+    break;
   case LevelPage::Reset:
     snprintf(label, sizeof(label), "Reset %s?", source);
     copy_row(v, 2, label, false);
@@ -1452,8 +1459,11 @@ void UIManager::back_from_levels() {
     _settings_index = SETTINGS_LEVELS;
     return;
   case LevelPage::Detail:
+  case LevelPage::DimPreset:
   case LevelPage::Reset:
-    _level_row = _level_page == LevelPage::Reset ? RESET_ROW : FIRST_CONTENT_ROW + _level;
+    _level_row = _level_page == LevelPage::Detail  ? FIRST_CONTENT_ROW + _level
+                 : _level_page == LevelPage::Reset ? RESET_ROW
+                                                   : PRESET_ROW;
     _level_page = LevelPage::List;
     return;
   case LevelPage::Start:
@@ -1486,8 +1496,8 @@ UIActionResult UIManager::dispatch_levels(InputSource source) {
   const uint8_t choice = _level_row - FIRST_CONTENT_ROW;
   switch (_level_page) {
   case LevelPage::List:
-    if (_level_row == RESET_ROW) {
-      _level_page = LevelPage::Reset;
+    if (_level_row == RESET_ROW || _level_row == PRESET_ROW) {
+      _level_page = _level_row == RESET_ROW ? LevelPage::Reset : LevelPage::DimPreset;
       _level_row = 1; // Back by default
     } else {
       _level = choice;
@@ -1525,6 +1535,9 @@ UIActionResult UIManager::dispatch_levels(InputSource source) {
     break;
   case LevelPage::Color:
     profile.colors[_level] = choice;
+    break;
+  case LevelPage::DimPreset:
+    profile.percent = {2, 10, 35, 100, 100, 100};
     break;
   case LevelPage::Reset:
     profile = DEFAULT_LED_PROFILES[_setting_back_led_indicator];

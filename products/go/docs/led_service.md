@@ -132,6 +132,21 @@ LED Brightness are independent of the selected source.
 Diagnostic and melody overrides restore the selected indicator afterward.
 Brightness Off preserves the selection and logical color for later use.
 
+### Custom levels
+
+Select a source in Settings → Display & Touch → LED Indicator. Open
+Settings → LED Levels to edit its six ranges. A label such as `PM2.5 15+ Orange`
+means orange starts at 15 µg/m³ and ends just before the next start.
+
+- Choose Color for green, yellow, orange, red, purple, brown, blue or white.
+- Choose Starts at, use the ±1, ±10 or ±100 controls, then Save. Back
+  discards the draft. The first level starts at zero. Other starts stay
+  between adjacent levels, up to 500 AQI, 10000 ppm or 1000 µg/m³.
+- Reset levels asks for confirmation and restores only the active source.
+
+The editor is device-only. Changes apply to the latest reading and persist
+independently for each source. Changing sources remotely cancels a draft.
+
 ### Composite LED Test
 
 The orchestrator provides a blocking diagnostic that exercises every mapped
@@ -256,9 +271,7 @@ led.back_update_aqi(pm25);            // kills sequence immediately, clears save
 
 ## AQI Color Map
 
-`back_update_aqi(pm25)` resolves color using
-`air_quality::pm25_to_us_aqi()`, `air_quality::us_aqi_to_category()`, and
-`air_quality::category_to_rgb()`.
+The default profile uses the AQI from `air_quality::pm25_to_us_aqi()`.
 
 | AQI Range | Category | RGB |
 |---:|---|---|
@@ -272,8 +285,7 @@ led.back_update_aqi(pm25);            // kills sequence immediately, clears save
 
 ## CO2 Color Map
 
-`back_update_co2(ppm)` uses `air_quality::co2_to_category()` and
-`air_quality::category_to_rgb()`. These are CO2 categories, not US AQI values.
+The default profile follows the shared CO2 categories in ppm.
 
 | CO2 (ppm) | Category | Color | RGB |
 |---|---|---|---|

@@ -51,6 +51,7 @@ See [`go_settings.h`](../main/go_settings.h) for full signatures.
 | `use_feet` | `"auf"` | `bool` | `false` | — | Altitude display unit (false=m, true=ft); stored altitude remains meters |
 | `pm_use_usaqi` | `"pmu"` | `bool` | `false` | — | PM display format (false=µg/m³, true=USAQI) |
 | `pinned_chart` | `"pchart"` | `int` (stored) / `Metric` (in struct) | `Pm25` (1) | 0 .. 8 | [Pinned Chart](#pinned-chart) choice shared by UI, BLE and Local Server |
+| `led_profiles` | `levels_aqi`, `levels_co2`, `levels_pm25` | string per source | [LED defaults](led_service.md#custom-levels) | Six ordered levels | Invalid entries reset only the affected source |
 | `back_led_indicator` | `"bli"` | `int` (stored) / `BackLedIndicator` (in struct) | `Aqi` (0) | 0 .. 2 | Back LED indicator: AQI / CO2 / PM2.5 |
 | `back_led_brightness` | `"blb"` | `int` (stored) / `LedBrightness` (in struct) | `Off` (0) | 0 .. 3 | Back LED brightness: Off / Dim / Mid / Bright |
 | `touch_led_intensity` | `"tlb"` | `int` (stored) / `TouchLedIntensity` (in struct) | `Off` (0) | 0 .. 2 | Touch feedback LED intensity: Off / Dim / Bright |

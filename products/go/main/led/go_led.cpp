@@ -259,44 +259,43 @@ void LedService::back_animate(BackAnimation animation) {
   }
 }
 
-void LedService::back_update_aqi(float pm25_ugm3) {
-  const int aqi_value = air_quality::pm25_to_us_aqi(pm25_ugm3);
-  if (aqi_value == air_quality::INVALID_AQI) {
+void LedService::show_level(const LedProfile &profile, float reading) {
+  const uint8_t level = profile.level(reading);
+  const uint8_t color = profile.colors[level];
+  // The first six palette entries use the shared air quality colors.
+  const Rgb rgb =
+      color == 6 ? Rgb{0, 0, 255}
+      : color == 7
+          ? Rgb{255, 255, 255}
+          : air_quality::category_to_rgb(static_cast<air_quality::UsAqiCategory>(color + 1));
+  back_solid(rgb);
+}
+
+void LedService::back_update_aqi(float pm25_ugm3, const LedProfile &profile) {
+  const int aqi = air_quality::pm25_to_us_aqi(pm25_ugm3);
+  if (aqi == air_quality::INVALID_AQI) {
     back_clear_aqi();
     return;
   }
-  const air_quality::UsAqiCategory cat = air_quality::us_aqi_to_category(aqi_value);
-  if (cat == air_quality::UsAqiCategory::Invalid) {
-    back_clear_aqi();
-    return;
-  }
-  back_solid(air_quality::category_to_rgb(cat));
+  show_level(profile, aqi);
 }
 
 void LedService::back_clear_aqi() { back_off(); }
 
-void LedService::back_update_pm25(float ugm3) {
+void LedService::back_update_pm25(float ugm3, const LedProfile &profile) {
   if (!std::isfinite(ugm3) || ugm3 < 0) {
     back_off();
     return;
   }
-  constexpr int starts[] = {5, 15, 25, 50, 100};
-  uint8_t level = 1;
-  for (int start : starts) {
-    if (ugm3 >= start) {
-      ++level;
-    }
-  }
-  back_solid(air_quality::category_to_rgb(static_cast<air_quality::UsAqiCategory>(level)));
+  show_level(profile, ugm3);
 }
 
-void LedService::back_update_co2(int ppm) {
-  const auto category = air_quality::co2_to_category(ppm);
-  if (category == air_quality::Co2Category::Invalid) {
+void LedService::back_update_co2(int ppm, const LedProfile &profile) {
+  if (air_quality::co2_to_category(ppm) == air_quality::Co2Category::Invalid) {
     back_off();
     return;
   }
-  back_solid(air_quality::category_to_rgb(category));
+  show_level(profile, ppm);
 }
 
 // ===========================================================================

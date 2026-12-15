@@ -15,6 +15,7 @@
 #pragma once
 
 #include "go_led_hal.h"
+#include "go_led_profile.h"
 #include "go_led_types.h"
 #include "rtos.h"
 
@@ -74,12 +75,12 @@ public:
 
   /// Convenience: resolves PM2.5 -> AQI -> category -> Rgb, then
   /// enqueues back_solid() with the resolved color.
-  void back_update_aqi(float pm25_ugm3);
+  void back_update_aqi(float pm25_ugm3, const LedProfile &profile = AQI_LEVELS);
 
   /// Resolve CO2 ppm to its category color. Invalid readings turn the LEDs off.
-  void back_update_co2(int ppm);
+  void back_update_co2(int ppm, const LedProfile &profile = CO2_LEVELS);
   /// Direct mass concentration, independent of AQI rounding and PM display units.
-  void back_update_pm25(float ugm3);
+  void back_update_pm25(float ugm3, const LedProfile &profile = PM25_LEVELS);
 
   /// Convenience: enqueues back_off().  Use when a PM2.5 reading fails
   /// validation so the back LEDs do not show a stale color.
@@ -95,6 +96,7 @@ public:
   void touch_set_intensity(TouchLedIntensity intensity);
 
 private:
+  void show_level(const LedProfile &profile, float reading);
   // -----------------------------------------------------------------------
   // Command struct -- flat layout, no union
   // -----------------------------------------------------------------------

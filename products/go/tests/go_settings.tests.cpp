@@ -133,7 +133,7 @@ private:
 static constexpr std::size_t DISPLAY_WRITES = 5;   // units, PM display, chart and lock
 static constexpr std::size_t OPERATION_WRITES = 4; // intervals, GPS and mode
 static constexpr std::size_t CLOUD_WRITES = 5;     // connection, control and sensor settings
-static constexpr std::size_t LED_WRITES = 3;
+static constexpr std::size_t LED_WRITES = 3 + DEFAULT_LED_PROFILES.size();
 static constexpr std::size_t NETWORK_WRITES = 6; // local server and static IP
 static constexpr std::size_t GO_SETTINGS_WRITE_COUNT =
     DISPLAY_WRITES + OPERATION_WRITES + CLOUD_WRITES + LED_WRITES + NETWORK_WRITES + 2 +
@@ -1079,4 +1079,23 @@ TEST_CASE("missing back LED indicator preserves existing brightness", "[settings
   const auto settings = load_go_settings(store);
   CHECK(settings.back_led_indicator == BackLedIndicator::Aqi);
   CHECK(settings.back_led_brightness == LedBrightness::Mid);
+}
+
+TEST_CASE("LED profiles validate before write and recover separately", "[settings][led]") {
+  FakeConfigStore store;
+  GoSettings s{};
+  s.led_profiles[0].starts[1] = 20;
+  s.led_profiles[1].starts[5] = 10000;
+  s.led_profiles[2].colors[0] = 6;
+  CHECK_FALSE(s.equals(GoSettings{}));
+  REQUIRE(save_go_settings(store, s));
+  CHECK(load_go_settings(store).equals(s));
+  REQUIRE(store.set_string("levels_co2", "broken") == ConfigStoreResult::OK);
+  s.led_profiles[1] = CO2_LEVELS;
+  CHECK(load_go_settings(store).equals(s));
+  SECTION("duplicate boundary") { s.led_profiles[0].starts[1] = 101; }
+  SECTION("invalid palette") { s.led_profiles[1].colors[5] = 8; }
+  SECTION("cannot move zero") { s.led_profiles[2].starts[0] = 1; }
+  SECTION("source limit") { s.led_profiles[0].starts[5] = 501; }
+  CHECK_FALSE(save_go_settings(store, s));
 }

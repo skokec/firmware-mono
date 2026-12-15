@@ -23,6 +23,7 @@ enum class Screen : uint8_t {
   Operations,
   DisplayTouch,
   SettingsChoice,
+  LedLevels,
   TagList,
   About,
   Confirm,

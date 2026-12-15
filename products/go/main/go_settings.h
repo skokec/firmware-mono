@@ -5,8 +5,14 @@
 #include "go_config_types.h"
 #include "go_types.h"
 #include "led/go_led_types.h"
+#include "led/go_led_profile.h"
 #include "measurement_corrections.h"
 #include "types/wifi_types.h"
+
+// Indexed by BackLedIndicator. Each source retains its own units and palette.
+using LedProfiles = std::array<LedProfile, std::size(BACK_LED_SOURCES)>;
+inline constexpr LedProfiles DEFAULT_LED_PROFILES{AQI_LEVELS, CO2_LEVELS, PM25_LEVELS};
+inline constexpr uint16_t LED_MAX_START[] = {500, 10000, 1000};
 
 struct GoSettings {
   // --- Measurement intervals ---
@@ -30,6 +36,7 @@ struct GoSettings {
   // --- LED settings ---
   LedBrightness back_led_brightness = LedBrightness::Off;
   BackLedIndicator back_led_indicator = BackLedIndicator::Aqi;
+  LedProfiles led_profiles = DEFAULT_LED_PROFILES;
   TouchLedIntensity touch_led_intensity = TouchLedIntensity::Off;
 
   // --- Buzzer ---

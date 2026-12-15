@@ -145,7 +145,7 @@ TEST_CASE("UIManager: agreed menu hierarchy", "[UIManager][nav][redesign]") {
   CHECK(ui.build_values(make_default_ctx()).selected_row == 2);
   open_row(ui, "Settings");
   check_rows(ui, {"Exit", "Back", "Operations", "Display & Touch", "Hardware Test", "Clear Data",
-                  "Setup Guide", "About Device"});
+                  "Setup Guide", "About Device", "LED Levels"});
   open_row(ui, "Operations");
   auto values = ui.build_values(make_default_ctx());
   REQUIRE(values.row_count == 6);
@@ -496,7 +496,7 @@ TEST_CASE("UIManager: grouped menus wrap and return to their parent",
     uint8_t count;
   };
   const MenuCase cases[] = {
-      {nullptr, Screen::Settings, "Operations", "About Device", 8},
+      {nullptr, Screen::Settings, "Operations", "LED Levels", 9},
       {"Operations", Screen::Operations, "Measure Int.", "Buzzer: Off", 6},
       {"Display & Touch", Screen::DisplayTouch, "Pinned Chart", "Touch LED: Off", 10},
       {"Hardware Test", Screen::HardwareTest, "Peripheral Test", "Play Melody", 7},
@@ -3159,4 +3159,36 @@ TEST_CASE("UIManager: LED Indicator shows its value and retains the selected opt
     open_row(ui, "LED Indicator");
     CHECK(ui.build_values(make_default_ctx()).selected_row == 2 + static_cast<uint8_t>(next));
   }
+}
+
+TEST_CASE("LED Levels saves ordered boundaries and colors per source",
+          "[UIManager][settings][led]") {
+  UIManager ui(DEFAULT_UI_CONFIG);
+  GoSettings settings{};
+  settings.back_led_indicator = BackLedIndicator::Pm25;
+  ui.sync_settings(settings);
+  go_to_group(ui, "LED Levels");
+  open_row(ui, "PM2.5 5+");
+  open_row(ui, "Color");
+  CHECK(open_row(ui, "Blue").action == UIAction::SettingsChanged);
+  open_row(ui, "Starts at");
+  open_row(ui, "+100");
+  CHECK(open_row(ui, "Save PM2.5: 14").action == UIAction::SettingsChanged);
+  open_row(ui, "Starts at");
+  open_row(ui, "-100");
+  select_row(ui, "Save PM2.5: 1");
+  double_press(ui);
+  ui.apply_to_settings(settings);
+  CHECK(settings.led_profiles[2].starts[1] == 14);
+  CHECK(settings.led_profiles[2].colors[1] == 6);
+  CHECK(settings.led_profiles[0] == AQI_LEVELS);
+  double_press(ui);
+  open_row(ui, "Reset levels");
+  CHECK(open_row(ui, "Reset PM2.5?").action == UIAction::SettingsChanged);
+  ui.apply_to_settings(settings);
+  CHECK(settings.led_profiles == DEFAULT_LED_PROFILES);
+  open_row(ui, "PM2.5 0+");
+  settings.back_led_indicator = BackLedIndicator::Co2;
+  ui.sync_settings(settings);
+  select_row(ui, "CO2 0+");
 }

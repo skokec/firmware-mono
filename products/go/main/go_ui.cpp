@@ -1,6 +1,7 @@
 #include "go_ui.h"
 #include "go_display_chart.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -109,7 +110,8 @@ static constexpr uint8_t SETTINGS_HARDWARE_TEST = 4;
 static constexpr uint8_t SETTINGS_CLEAR_DATA = 5;
 static constexpr uint8_t SETTINGS_SETUP_GUIDE = 6;
 static constexpr uint8_t SETTINGS_ABOUT = 7;
-static constexpr uint8_t SETTINGS_TOTAL = 8;        // indices 0..7
+static constexpr uint8_t SETTINGS_LEVELS = 8;
+static constexpr uint8_t SETTINGS_TOTAL = 9;
 static constexpr uint8_t TAG_LIST_TOTAL = 12;       // indices 0..11
 static constexpr uint8_t MAIN_MENU_TOTAL = 4;       // indices 0..3
 static constexpr uint8_t CONFIRM_TOTAL = 5;         // indices 0..4
@@ -266,6 +268,8 @@ UIActionResult UIManager::handle_input(InputSource source, InputType type) {
   case Screen::Operations:
   case Screen::DisplayTouch:
     return dispatch_settings_group(source, type);
+  case Screen::LedLevels:
+    return dispatch_levels(source);
   case Screen::SettingsChoice:
     return dispatch_settings_choice(source, type);
   case Screen::TagList:
@@ -372,6 +376,9 @@ DisplayValues UIManager::build_values(const BuildContext &ctx) const {
   case Screen::Operations:
   case Screen::DisplayTouch:
     populate_settings_group_rows(v);
+    break;
+  case Screen::LedLevels:
+    populate_level_rows(v);
     break;
   case Screen::SettingsChoice:
     populate_settings_choice_rows(v);
@@ -488,6 +495,7 @@ bool UIManager::is_on_menu_screen() const {
   case Screen::Settings:
   case Screen::Operations:
   case Screen::DisplayTouch:
+  case Screen::LedLevels:
   case Screen::SettingsChoice:
   case Screen::TagList:
   case Screen::Confirm:
@@ -594,6 +602,13 @@ void UIManager::sync_settings(const GoSettings &s) {
   else
     _setting_auto_lock = 3;
 
+  if (_screen == Screen::LedLevels &&
+      _setting_back_led_indicator != static_cast<uint8_t>(s.back_led_indicator)) {
+    // A remote source change must never apply a draft in the wrong units.
+    _level_page = LevelPage::List;
+    _level_row = FIRST_CONTENT_ROW;
+  }
+  _led_profiles = s.led_profiles;
   // LED settings — enum values map directly to option indices
   _setting_back_led_brightness = static_cast<uint8_t>(s.back_led_brightness);
   _setting_back_led_indicator = static_cast<uint8_t>(s.back_led_indicator);
@@ -649,6 +664,7 @@ void UIManager::apply_to_settings(GoSettings &settings) const {
   // LED settings — option indices map directly to enum values
   settings.back_led_brightness = static_cast<LedBrightness>(_setting_back_led_brightness);
   settings.back_led_indicator = static_cast<BackLedIndicator>(_setting_back_led_indicator);
+  settings.led_profiles = _led_profiles;
   settings.touch_led_intensity = static_cast<TouchLedIntensity>(_setting_touch_led);
   settings.buzzer_enabled = (_setting_buzzer_volume == 1);
   settings.local_server_enabled = (_setting_local_server == 1);
@@ -832,6 +848,9 @@ void UIManager::navigate_back() {
   case Screen::DisplayTouch:
     _screen = Screen::Settings;
     _settings_index = SETTINGS_DISPLAY_TOUCH;
+    break;
+  case Screen::LedLevels:
+    back_from_levels();
     break;
   case Screen::SettingsChoice:
     _screen = _choice_parent;
@@ -1332,6 +1351,11 @@ UIActionResult UIManager::dispatch_settings(InputSource source, InputType type) 
     case SETTINGS_SETUP_GUIDE:
       show_getting_started(/*from_boot=*/false);
       break;
+    case SETTINGS_LEVELS:
+      _screen = Screen::LedLevels;
+      _level_page = LevelPage::List;
+      _level_row = FIRST_CONTENT_ROW;
+      break;
     case SETTINGS_ABOUT:
       open_about();
       break;
@@ -1343,6 +1367,153 @@ UIActionResult UIManager::dispatch_settings(InputSource source, InputType type) 
     break;
   }
   return {};
+}
+
+// The first two rows are always Exit and Back. The first level has no
+// editable lower bound. Keep the same detail row selected after a choice.
+static constexpr int START_STEPS[] = {-100, -10, -1, 1, 10, 100};
+static constexpr uint8_t RESET_ROW = 2 + LedProfile::LEVELS;
+static constexpr uint8_t COLOR_ROW = 2;
+
+uint8_t UIManager::level_row_count() const {
+  switch (_level_page) {
+  case LevelPage::List:
+    return RESET_ROW + 1;
+  case LevelPage::Detail:
+    return _level == 0 ? 3 : 4;
+  case LevelPage::Start:
+    return 3 + std::size(START_STEPS);
+  case LevelPage::Color:
+    return 2 + std::size(LedProfile::COLORS);
+  case LevelPage::Reset:
+    return 3;
+  }
+  return 0;
+}
+
+void UIManager::populate_level_rows(DisplayValues &v) const {
+  const auto &profile = _led_profiles[_setting_back_led_indicator];
+  const char *source = LED_INDICATOR_OPTIONS[_setting_back_led_indicator];
+  copy_row(v, 0, "Exit", false);
+  copy_row(v, 1, "Back", false);
+  v.row_count = level_row_count();
+  v.selected_row = _level_row;
+  v.show_separator_after_back = true;
+  char label[32];
+  switch (_level_page) {
+  case LevelPage::List:
+    for (uint8_t i = 0; i < LedProfile::LEVELS; ++i) {
+      snprintf(label, sizeof(label), "%s %u+ %s", source, unsigned(profile.starts[i]),
+               LedProfile::COLORS[profile.colors[i]]);
+      copy_row(v, 2 + i, label, false);
+    }
+    copy_row(v, RESET_ROW, "Reset levels", false);
+    break;
+  case LevelPage::Detail:
+    snprintf(label, sizeof(label), "Color: %s", LedProfile::COLORS[profile.colors[_level]]);
+    copy_row(v, COLOR_ROW, label, false);
+    if (_level) {
+      snprintf(label, sizeof(label), "Starts at: %u", unsigned(profile.starts[_level]));
+      copy_row(v, 3, label, false);
+    }
+    break;
+  case LevelPage::Start:
+    snprintf(label, sizeof(label), "Save %s: %u", source, unsigned(_draft_start));
+    copy_row(v, 2, label, false);
+    for (uint8_t i = 0; i < std::size(START_STEPS); ++i) {
+      snprintf(label, sizeof(label), "%+d", START_STEPS[i]);
+      copy_row(v, 3 + i, label, false);
+    }
+    break;
+  case LevelPage::Color:
+    for (uint8_t i = 0; i < std::size(LedProfile::COLORS); ++i)
+      copy_row(v, 2 + i, LedProfile::COLORS[i], false);
+    break;
+  case LevelPage::Reset:
+    snprintf(label, sizeof(label), "Reset %s?", source);
+    copy_row(v, 2, label, false);
+    break;
+  }
+}
+
+void UIManager::back_from_levels() {
+  switch (_level_page) {
+  case LevelPage::List:
+    _screen = Screen::Settings;
+    _settings_index = SETTINGS_LEVELS;
+    return;
+  case LevelPage::Detail:
+  case LevelPage::Reset:
+    _level_row = _level_page == LevelPage::Reset ? RESET_ROW : FIRST_CONTENT_ROW + _level;
+    _level_page = LevelPage::List;
+    return;
+  case LevelPage::Start:
+  case LevelPage::Color:
+    _level_row = _level_page == LevelPage::Start ? 3 : COLOR_ROW;
+    _level_page = LevelPage::Detail;
+    return;
+  }
+}
+
+UIActionResult UIManager::dispatch_levels(InputSource source) {
+  if (source == InputSource::TouchDown || source == InputSource::TouchUp) {
+    _level_row = wrap(_level_row + (source == InputSource::TouchDown ? 1 : -1), level_row_count());
+    return {};
+  }
+  if (source != InputSource::TouchEnter)
+    return {};
+  if (_level_row < FIRST_CONTENT_ROW) {
+    if (_level_row == 0)
+      go_home();
+    else
+      back_from_levels();
+    return {};
+  }
+
+  auto &profile = _led_profiles[_setting_back_led_indicator];
+  const uint8_t choice = _level_row - FIRST_CONTENT_ROW;
+  switch (_level_page) {
+  case LevelPage::List:
+    if (_level_row == RESET_ROW) {
+      _level_page = LevelPage::Reset;
+      _level_row = 1; // Back by default
+    } else {
+      _level = choice;
+      _level_page = LevelPage::Detail;
+      _level_row = COLOR_ROW;
+    }
+    return {};
+  case LevelPage::Detail:
+    if (_level_row == COLOR_ROW) {
+      _level_page = LevelPage::Color;
+      _level_row = FIRST_CONTENT_ROW + profile.colors[_level];
+    } else {
+      _level_page = LevelPage::Start;
+      _draft_start = profile.starts[_level];
+      _level_row = FIRST_CONTENT_ROW;
+    }
+    return {};
+  case LevelPage::Start:
+    if (choice != 0) {
+      const int low = profile.starts[_level - 1] + 1;
+      const int high = _level + 1 < LedProfile::LEVELS ? profile.starts[_level + 1] - 1
+                                                       : LED_MAX_START[_setting_back_led_indicator];
+      _draft_start = std::clamp(_draft_start + START_STEPS[choice - 1], low, high);
+      return {};
+    }
+    profile.starts[_level] = _draft_start;
+    break;
+  case LevelPage::Color:
+    profile.colors[_level] = choice;
+    break;
+  case LevelPage::Reset:
+    profile = DEFAULT_LED_PROFILES[_setting_back_led_indicator];
+    break;
+  }
+  back_from_levels();
+  UIActionResult result{};
+  result.action = UIAction::SettingsChanged;
+  return result;
 }
 
 UIActionResult UIManager::dispatch_settings_group(InputSource source, InputType type) {
@@ -1897,6 +2068,7 @@ void UIManager::populate_settings_rows(DisplayValues &v) const {
   copy_row(v, SETTINGS_CLEAR_DATA, "Clear Data", false);
   copy_row(v, SETTINGS_SETUP_GUIDE, "Setup Guide", false);
   copy_row(v, SETTINGS_ABOUT, "About Device", false);
+  copy_row(v, SETTINGS_LEVELS, "LED Levels", false);
   v.row_count = SETTINGS_TOTAL;
   v.selected_row = _settings_index;
   v.show_separator_after_back = true;

@@ -1,6 +1,8 @@
 #include "go_settings.h"
 
 #include <cmath>
+#include <charconv>
+#include <cstdio>
 
 #include "ag_log.h"
 
@@ -44,7 +46,40 @@ constexpr const char *KEY_CONFIGURATION_CONTROL = "cc";
 constexpr const char *KEY_CO2_ABC_DAYS = "cad";
 constexpr const char *KEY_TVOC_LEARNING_OFFSET = "tlo";
 constexpr const char *KEY_NOX_LEARNING_OFFSET = "nlo";
-// LED settings — stored as ints, validated against enum ranges.
+constexpr const char *KEY_LED_PROFILES[] = {"levels_aqi", "levels_co2", "levels_pm25"};
+static_assert(std::size(KEY_LED_PROFILES) == DEFAULT_LED_PROFILES.size());
+
+// Six fixed-width decimal records (five digits for the start and one for color).
+// Validate the entire source before accepting any of its settings.
+bool load_led_profile(ConfigStore &store, size_t source, LedProfile &profile) {
+  std::string text;
+  if (store.get_string(KEY_LED_PROFILES[source], text) != ConfigStoreResult::OK ||
+      text.size() != LedProfile::LEVELS * 6)
+    return false;
+  LedProfile candidate{};
+  for (uint8_t i = 0; i < LedProfile::LEVELS; ++i) {
+    const char *p = text.data() + 6 * i;
+    const auto parsed = std::from_chars(p, p + 5, candidate.starts[i]);
+    if (parsed.ec != std::errc{} || parsed.ptr != p + 5)
+      return false;
+    candidate.colors[i] = p[5] - '0';
+  }
+  if (!candidate.valid(LED_MAX_START[source]))
+    return false;
+  profile = candidate;
+  return true;
+}
+
+bool save_led_profile(ConfigStore &store, size_t source, const LedProfile &profile) {
+  char text[LedProfile::LEVELS * 6 + 1]{};
+  for (uint8_t i = 0; i < LedProfile::LEVELS; ++i) {
+    if (snprintf(text + 6 * i, 7, "%05u%u", unsigned(profile.starts[i]),
+                 unsigned(profile.colors[i])) != 6)
+      return false;
+  }
+  return store.set_string(KEY_LED_PROFILES[source], text) == ConfigStoreResult::OK;
+}
+
 constexpr const char *KEY_BACK_LED_BRIGHTNESS = "blb";
 constexpr const char *KEY_BACK_LED_INDICATOR = "bli";
 constexpr const char *KEY_TOUCH_LED_INTENSITY = "tlb";
@@ -295,6 +330,9 @@ GoSettings load_go_settings(ConfigStore &store) {
     settings.touch_led_intensity = static_cast<TouchLedIntensity>(led_val);
   }
 
+  for (size_t i = 0; i < settings.led_profiles.size(); ++i)
+    load_led_profile(store, i, settings.led_profiles[i]);
+
   int indicator = 0;
   if (store.get_int(KEY_BACK_LED_INDICATOR, indicator) == ConfigStoreResult::OK &&
       is_back_led_indicator_valid(indicator)) {
@@ -350,7 +388,7 @@ bool GoSettings::equals(const GoSettings &other) const {
          gps_mode == other.gps_mode && operating_mode == other.operating_mode &&
          auto_lock_seconds == other.auto_lock_seconds &&
          back_led_brightness == other.back_led_brightness &&
-         back_led_indicator == other.back_led_indicator &&
+         back_led_indicator == other.back_led_indicator && led_profiles == other.led_profiles &&
          touch_led_intensity == other.touch_led_intensity &&
          buzzer_enabled == other.buzzer_enabled && disable_cloud == other.disable_cloud &&
          local_server_enabled == other.local_server_enabled &&
@@ -407,6 +445,11 @@ bool is_go_settings_valid(const GoSettings &settings) {
 
   if (!is_auto_lock_valid(settings.auto_lock_seconds)) {
     return false;
+  }
+
+  for (size_t i = 0; i < settings.led_profiles.size(); ++i) {
+    if (!settings.led_profiles[i].valid(LED_MAX_START[i]))
+      return false;
   }
 
   if (!is_led_brightness_valid(static_cast<int>(settings.back_led_brightness)) ||
@@ -490,6 +533,10 @@ bool save_go_settings(ConfigStore &store, const GoSettings &settings) {
   if (store.set_int(KEY_BACK_LED_BRIGHTNESS, static_cast<int>(settings.back_led_brightness)) !=
       ConfigStoreResult::OK) {
     return false;
+  }
+  for (size_t i = 0; i < settings.led_profiles.size(); ++i) {
+    if (!save_led_profile(store, i, settings.led_profiles[i]))
+      return false;
   }
   if (store.set_int(KEY_BACK_LED_INDICATOR, static_cast<int>(settings.back_led_indicator)) !=
       ConfigStoreResult::OK) {

@@ -1046,24 +1046,25 @@ void Orchestrator::apply_config_update(const GoConfigUpdate &update, GoConfigSou
 
 void Orchestrator::update_back_led_indicator() {
   // Callers retain ownership guards while diagnostic effects are active.
+  const auto &profile = _settings.led_profiles[static_cast<uint8_t>(_settings.back_led_indicator)];
   switch (_settings.back_led_indicator) {
   case BackLedIndicator::Aqi:
     if (_corrected_measures.pm_a.is_pm_25_valid()) {
-      _svc.led_service.back_update_aqi(_corrected_measures.pm_a.pm_25);
+      _svc.led_service.back_update_aqi(_corrected_measures.pm_a.pm_25, profile);
     } else {
       _svc.led_service.back_clear_aqi();
     }
     return;
   case BackLedIndicator::Pm25:
     if (_corrected_measures.pm_a.is_pm_25_valid()) {
-      _svc.led_service.back_update_pm25(_corrected_measures.pm_a.pm_25);
+      _svc.led_service.back_update_pm25(_corrected_measures.pm_a.pm_25, profile);
     } else {
       _svc.led_service.back_off();
     }
     return;
   case BackLedIndicator::Co2:
     if (_corrected_measures.co2.is_valid()) {
-      _svc.led_service.back_update_co2(_corrected_measures.co2.co2);
+      _svc.led_service.back_update_co2(_corrected_measures.co2.co2, profile);
     } else {
       _svc.led_service.back_off();
     }
@@ -2258,7 +2259,7 @@ void Orchestrator::apply_settings_runtime_delta(const GoSettings &previous_setti
     _corrected_measures =
         apply_measurement_corrections(_raw_measures, effective_measurement_corrections(_settings));
   }
-  if ((corrected_measures_changed ||
+  if ((corrected_measures_changed || previous_settings.led_profiles != _settings.led_profiles ||
        previous_settings.back_led_indicator != _settings.back_led_indicator) &&
       !_periph.active && _svc.ui_manager.current_screen() != Screen::AccelTest) {
     update_back_led_indicator();

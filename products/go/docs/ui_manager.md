@@ -180,7 +180,7 @@ rows follow this order:
 | Menu | Content Rows |
 |---|---|
 | Tracking | Status, Pause Tracking or Resume Tracking, Stop Tracking |
-| Settings | Operations, Display & Touch, Hardware Test, Clear Data, Setup Guide, About Device |
+| Settings | Operations, Display & Touch, Hardware Test, Clear Data, Setup Guide, About Device, [LED Levels](led_service.md#custom-levels) |
 | Operations | Measurement Interval, CO2 Calibration, GPS Mode, Buzzer, Local Server (Stationary only) |
 | Display & Touch | Pinned Chart, Temperature Unit, Altitude Unit, PM Display, Auto Lock, LED Indicator, LED Brightness, Touch LED (V1 only) |
 | Hardware Test | Peripheral Test, GPS Test, Accelerometer Test, Battery Calibration (V1 only), Play Melody |

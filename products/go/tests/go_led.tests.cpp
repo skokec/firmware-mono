@@ -1248,3 +1248,16 @@ TEST_CASE("LedService: CO2 retains latest color while brightness is Off",
   REQUIRE_CALL(f.driver, set_rgb(trompeloeil::_, 128, 0, 0)).TIMES(5).RETURN(true);
   f.svc->pump_for_test(30);
 }
+
+TEST_CASE("Custom LED ranges include their lower boundary", "[LedService][back]") {
+  TestFixture f;
+  f.build();
+  auto profile = PM25_LEVELS;
+  profile.starts[1] = 3;
+  profile.colors[1] = 6;
+  CHECK(profile.level(2.99f) == 0);
+  f.svc->back_set_brightness(LedBrightness::Bright);
+  f.svc->back_update_pm25(3, profile);
+  REQUIRE_CALL(f.driver, set_rgb(trompeloeil::_, 0, 0, 255)).TIMES(5).RETURN(true);
+  f.svc->pump_for_test(0);
+}

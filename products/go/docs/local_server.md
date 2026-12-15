@@ -127,7 +127,7 @@ objects from the same subset. Device behavior fields are:
 | `pmStandard` | `ugm3`, `us-aqi` | Select mass concentration or US AQI presentation |
 | `temperatureUnit` | `c`, `f` | Select product display temperature unit |
 | `altitudeUnit` | `m`, `ft` | Select product display altitude unit; raw GPS and stored route altitude remain in meters |
-| `pinnedChart` | `none`, `pm25`, `co2`, `temperature`, `humidity`, `tvoc`, `nox`, `pressure`, `altitude` | Select the Home chart; default `pm25` |
+| `pinnedChart` | `none`, `pm25`, `co2`, `temperature`, `humidity`, `tvoc`, `nox`, `pressure`, `altitude` | First chart when browsing, default `pm25` |
 | `measurementInterval` | Integer 1 .. 3600 | Set the exact measurement interval in seconds; non-fixed UI values appear as custom |
 | `gpsMode` | `off`, `tracking`, `always` | Disable GPS, run it only while tracking, or keep it active |
 | `backLedIndicator` | `aqi`, `co2`, `pm25` | Select the back LED indicator; default `aqi` |
@@ -150,7 +150,7 @@ For example, PUT `{"pinnedChart":"co2"}` selects CO2. The choice is persisted
 and shared with the UI and BLE. Names are case-sensitive strings; invalid names
 or types return `400 invalid_value` with field `pinnedChart`. Existing
 `configurationControl` rules apply. Temperature/Humidity remain selectable below
-five minutes, where Home shows “Not available”; the preference is preserved.
+five minutes. Browsing skips those charts until the interval permits them.
 
 The API edits the shared Portable/Stationary interval; Energy Saving retains its
 separate preference. Accepted values are persisted and scheduled exactly. See

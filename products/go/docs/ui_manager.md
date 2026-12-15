@@ -489,28 +489,22 @@ clear.
 ## Chart Data
 
 `build_values()` uses `populate_display_chart()` to extract the visible metric
-from corrected cache copies in `BuildContext`. The shared helper also serves
-timer wake, validates each field, skips nonfinite samples, and supports pressure
+from corrected cache copies in `BuildContext`. The helper
+validates each field, skips nonfinite samples, and supports pressure
 and negative altitude. The caller owns the 16-sample buffer. Empty history has
 no sample pointer and no plotted line.
 
 ### Pinned Charts
 
-Pinned Chart is the first setting under Settings > Display & Touch and selects
-None or any of the eight metrics. PM2.5 is the initial default. The saved choice
-applies while locked and whenever no metric is selected; browsing never changes
-it. Locking or entering the menu clears only the transient selection.
+Settings → Display & Touch → Pinned Chart chooses the first chart shown
+by pressing Down from the unlocked overview. The default is PM2.5. None
+keeps the normal order. The other available metrics follow in their normal
+order and each appears once before returning to the graph-free overview.
+Up moves through the same cycle in reverse.
 
-Unlocked Up/Down browsing shows a metric header, Min/Max, and chart. Returning
-to None restores the overview and the pinned chart, if enabled. Pinned Chart
-None disables the automatic chart at every interval; browsing remains available.
-
-Below 300 seconds, Temperature and Humidity are skipped during browsing. A
-pinned Temperature or Humidity chart is temporarily hidden, without substituting
-another chart or changing the saved choice. The empty chart area shows
-“Not available”; choosing None shows “Pin a chart here”. Both are small, centered
-text, visible while locked or unselected, and absent during chart browsing.
-The selected thermal chart returns at 300 seconds or longer.
+Below 300 seconds the cycle skips temperature and humidity. A saved thermal
+preference takes effect again at longer intervals. Locking or opening the
+menu clears only the transient selection.
 See [Home Charts](display_service.md#home-charts) for the visible layout.
 
 ## Edge Cases / Errors

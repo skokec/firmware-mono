@@ -158,7 +158,7 @@ and cross-field policy.
 | `pmStandard` | String | `ugm3`, `us-aqi` | PM display standard: mass concentration or US AQI. |
 | `temperatureUnit` | String | `c`, `f` | Display temperature unit. Measurements remain Celsius. |
 | `altitudeUnit` | String | `m`, `ft` | Display altitude unit. Raw GPS and stored route altitude remain in meters. |
-| `pinnedChart` | String | `none`, `pm25`, `co2`, `temperature`, `humidity`, `tvoc`, `nox`, `pressure`, `altitude` | Home chart selection. |
+| `pinnedChart` | String | `none`, `pm25`, `co2`, `temperature`, `humidity`, `tvoc`, `nox`, `pressure`, `altitude` | Preferred chart when browsing. |
 | `measurementInterval` | Integer | Seconds; product-defined range | Measurement interval. |
 | `gpsMode` | String | `off`, `tracking`, `always` | GPS operating mode. |
 

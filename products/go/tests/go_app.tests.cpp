@@ -2850,7 +2850,7 @@ TEST_CASE("build_fast_path_display: interval threshold preserves readings and co
     const auto v = build_fast_path_display(m, {}, settings);
     CHECK(v.show_temp_hum == (interval >= 300));
     CHECK(v.active_metric == Metric::None);
-    CHECK(v.chart_metric() == Metric::Pm25);
+    CHECK(v.chart_metric() == Metric::None);
     CHECK(v.temperature_c == 25.0f);
     CHECK(v.humidity_pct == 60.0f);
   }
@@ -2865,7 +2865,7 @@ TEST_CASE("build_fast_path_display: Energy Saving uses its interval for thermal 
     settings.energy_saving_measure_interval_seconds = interval;
     const auto v = build_fast_path_display({}, {}, settings);
     CHECK(v.show_temp_hum);
-    CHECK(v.chart_metric() == Metric::Temp);
+    CHECK(v.chart_metric() == Metric::None);
   }
 }
 
@@ -2878,12 +2878,12 @@ TEST_CASE("build_wake_values: compact layout survives early button-wake paint") 
   CHECK_FALSE(v.show_temp_hum);
   CHECK_FALSE(v.locked);
   CHECK(v.active_metric == Metric::None);
-  CHECK(v.chart_metric() == Metric::Pm25);
+  CHECK(v.chart_metric() == Metric::None);
   CHECK(v.temperature_c == 25.0f);
   CHECK(v.humidity_pct == 60.0f);
 }
 
-TEST_CASE("fast path: compact display charts corrected PM history without changing stored data") {
+TEST_CASE("fast path: dashboard uses corrected PM without changing stored data") {
   test_spy::reset();
   MockBoard board;
   board.settings.measure_interval_seconds = 60;
@@ -2899,13 +2899,10 @@ TEST_CASE("fast path: compact display charts corrected PM history without changi
     CHECK_FALSE(v.show_temp_hum);
     CHECK(v.locked);
     CHECK(v.active_metric == Metric::None);
-    CHECK(v.chart_metric() == Metric::Pm25);
-    REQUIRE(v.chart_count == 2);
-    REQUIRE(v.chart_samples != nullptr);
-    CHECK(v.chart_samples[0] == 11.0f);
-    CHECK(v.chart_samples[1] == 21.0f);
-    CHECK(v.chart_min == 11.0f);
-    CHECK(v.chart_max == 21.0f);
+    CHECK(v.chart_metric() == Metric::None);
+    CHECK(v.chart_count == 0);
+    CHECK(v.chart_samples == nullptr);
+    CHECK(v.pm25_ugm3 == 21.0f);
     CHECK(v.temperature_c == 25.0f);
     CHECK(v.humidity_pct == 60.0f);
   };
@@ -2926,9 +2923,8 @@ TEST_CASE("fast path: compact display charts corrected PM history without changi
   CHECK(test_spy::cached_measurements[2].temp_hum_a.humidity == 60.0f);
 }
 
-TEST_CASE("fast path: pinned chart is honored at every interval", "[chart]") {
+TEST_CASE("fast path: dashboard stays chart-free with any pin", "[chart]") {
   static Metric expected_metric = Metric::None;
-  static float expected_value = 0.0f;
   for (int interval : {60, 300}) {
     for (auto metric : {Metric::None, Metric::Co2, Metric::Pressure, Metric::Altitude}) {
       CAPTURE(interval, static_cast<int>(metric));
@@ -2939,23 +2935,15 @@ TEST_CASE("fast path: pinned chart is honored at every interval", "[chart]") {
       test_spy::measures_to_return.co2.co2 = 650;
       test_spy::measures_to_return.pressure = {1013.0f, -42.0f};
       expected_metric = metric;
-      expected_value = metric == Metric::Co2        ? 650.0f
-                       : metric == Metric::Pressure ? 1013.0f
-                                                    : -42.0f;
       DisplayService::spy_on_init = [](const DisplayValues &v) {
         CHECK(v.pinned_chart == expected_metric);
-        CHECK(v.chart_metric() == expected_metric);
+        CHECK(v.chart_metric() == Metric::None);
         CHECK_FALSE(v.browsing_chart());
-        if (expected_metric == Metric::None) {
-          CHECK(v.chart_count == 0);
-          CHECK(v.chart_samples == nullptr);
-        } else {
-          REQUIRE(v.chart_samples != nullptr);
-          REQUIRE(v.chart_count == 1);
-          CHECK(v.chart_samples[0] == expected_value);
-          CHECK(v.chart_min == expected_value);
-          CHECK(v.chart_max == expected_value);
-        }
+        CHECK(v.chart_count == 0);
+        CHECK(v.chart_samples == nullptr);
+        CHECK(v.co2_ppm == 650);
+        CHECK(v.pressure_hpa == 1013.0f);
+        CHECK(v.altitude_m == -42.0f);
       };
       GoApp app(board);
       GoAppTestAccess access(app);
@@ -2967,7 +2955,7 @@ TEST_CASE("fast path: pinned chart is honored at every interval", "[chart]") {
   }
 }
 
-TEST_CASE("wake display retains pinned chart and suppresses hidden thermal readings", "[chart]") {
+TEST_CASE("wake display retains the pin without a graph", "[chart]") {
   for (auto metric :
        {Metric::None, Metric::Co2, Metric::Temp, Metric::Humidity, Metric::Altitude}) {
     for (bool show_temp_hum : {false, true}) {
@@ -2977,13 +2965,12 @@ TEST_CASE("wake display retains pinned chart and suppresses hidden thermal readi
       const auto v = build_wake_values(snapshot, true);
       CHECK(v.pinned_chart == metric);
       CHECK_FALSE(v.browsing_chart());
-      const bool hidden = !show_temp_hum && (metric == Metric::Temp || metric == Metric::Humidity);
-      CHECK(v.chart_metric() == (hidden ? Metric::None : metric));
+      CHECK(v.chart_metric() == Metric::None);
     }
   }
 }
 
-TEST_CASE("fast path: Energy Saving charts raw temperature and humidity", "[correction][chart]") {
+TEST_CASE("fast path: Energy Saving retains raw temperature and humidity", "[correction][chart]") {
   for (auto metric : {Metric::Temp, Metric::Humidity}) {
     CAPTURE(static_cast<int>(metric));
     test_spy::reset();
@@ -2998,11 +2985,8 @@ TEST_CASE("fast path: Energy Saving charts raw temperature and humidity", "[corr
     test_spy::cached_measurements = {previous, MeasuresAGo{}};
     test_spy::measures_to_return.temp_hum_a = {25.0f, 60.0f};
     DisplayService::spy_on_init = [](const DisplayValues &v) {
-      REQUIRE(v.chart_count == 2);
-      REQUIRE(v.chart_samples != nullptr);
-      const bool temperature = v.chart_metric() == Metric::Temp;
-      CHECK(v.chart_samples[0] == (temperature ? 20.0f : 50.0f));
-      CHECK(v.chart_samples[1] == (temperature ? 25.0f : 60.0f));
+      CHECK(v.chart_count == 0);
+      CHECK(v.chart_samples == nullptr);
       CHECK(v.temperature_c == 25.0f);
       CHECK(v.humidity_pct == 60.0f);
     };

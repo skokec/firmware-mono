@@ -608,9 +608,9 @@ Read the characteristic to receive the full device configuration.
 | `"hum_corr"` | map | Humidity correction (`s`, `v`) |
 
 `temp_f`, `alt_ft`, and `pm_aqi` affect device presentation only. They do not
-change the units in Measures. `pchart` selects the Home chart; its default is
+change the units in Measures. `pchart` selects the first chart when browsing. The default is
 PM2.5 (1). Temperature/Humidity remain selectable below a five-minute interval,
-but Home shows “Not available” until the interval permits them.
+but browsing skips them until the interval permits them.
 
 Correction maps contain schema version `s` and a positional value array `v`.
 Schema version 1 uses `[algorithm, scale, intercept]` for temperature and

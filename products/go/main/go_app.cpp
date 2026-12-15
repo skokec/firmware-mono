@@ -11,7 +11,6 @@
  */
 
 #include "go_app.h"
-#include "go_display_chart.h"
 
 #include <cstdio>
 
@@ -541,18 +540,6 @@ GoApp::FastPathResult GoApp::execute_fast_path(const RtcAppState &state,
   const PowerSnapshot power_snapshot = power.poll_bms();
   DisplayService &disp = _board.display();
   DisplayValues values = build_fast_path_display(ago, power_snapshot, settings);
-  // Rendering is synchronous even when panel refresh is deferred. Keep the
-  // sample buffer alive through init() and the saved display snapshot.
-  float chart_samples[DISPLAY_CHART_BUF_SIZE]{};
-  if (values.chart_metric() != Metric::None) {
-    MeasuresAGo cache[DISPLAY_CHART_BUF_SIZE];
-    const uint16_t count = stor.read_cache(cache, DISPLAY_CHART_BUF_SIZE);
-    const auto corrections = effective_measurement_corrections(settings);
-    for (uint16_t i = 0; i < count; ++i) {
-      cache[i] = apply_measurement_corrections(cache[i], corrections);
-    }
-    populate_display_chart(values, cache, static_cast<uint8_t>(count), chart_samples);
-  }
   if (power_snapshot.ship_mode_request == ShipModeRequest::OverTemperature ||
       power_snapshot.ship_mode_request == ShipModeRequest::UnderTemperature) {
     values.screen = power_snapshot.ship_mode_request == ShipModeRequest::UnderTemperature

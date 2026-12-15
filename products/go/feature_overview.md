@@ -107,18 +107,15 @@ User navigation is handled through three touch areas and physical buttons.
 Common actions include opening the menu, changing settings, starting or stopping
 tracking, confirming actions, and locking or unlocking the interface.
 
-**Pinned Chart** keeps a chosen measurement chart on Home, including while
-locked. It starts as PM2.5; None disables it. Unlocked Up/Down browsing shows
-each available metric with its value, units, Min/Max, and history without
-changing the pinned choice. It is the first setting in Display & Touch and is
-also configurable through BLE and the Local Server.
+Home emphasizes PM2.5 and temperature. TVOC and NOx appear side by side,
+with CO2 and available humidity below. **Pinned Chart** sets the first
+chart when pressing Down from Home. Press Up or Down while unlocked to
+browse recent measurements, including pressure and altitude.
 
-Below a five-minute measurement interval, enclosure heating makes temperature
-and humidity unsuitable for ambient display, so their cells and charts are
-hidden. They remain in stored measurements and cloud, BLE, and local-server
-payloads. A pinned temperature or humidity chart resumes when the interval
-returns to five minutes or longer. Below five minutes, the empty chart area
-shows “Pin a chart here” for None or “Not available” for a hidden thermal chart.
+Below a five-minute measurement interval, enclosure heating can bias
+temperature and humidity. Home flags the temperature and hides humidity.
+Browsing skips both thermal charts until the interval reaches five minutes.
+See [Home Charts](docs/display_service.md#home-charts).
 
 ### Shake-to-Refresh
 
@@ -223,7 +220,7 @@ Local clients can change this selected configuration:
 - PM display standard: mass concentration or US AQI.
 - Temperature unit: Celsius or Fahrenheit.
 - Altitude unit: meters or feet for the device display.
-- Pinned Home chart.
+- First chart when browsing.
 - Measurement interval: any whole second from 1 through 3600.
 - GPS mode, LED indicator and brightness, touch LED intensity on V1, and buzzer.
 - Cloud connection enabled or disabled.

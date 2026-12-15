@@ -1261,3 +1261,25 @@ TEST_CASE("Custom LED ranges include their lower boundary", "[LedService][back]"
   REQUIRE_CALL(f.driver, set_rgb(trompeloeil::_, 0, 0, 255)).TIMES(5).RETURN(true);
   f.svc->pump_for_test(0);
 }
+
+TEST_CASE("Independent level brightness keeps a bright red warning and respects Off",
+          "[LedService][back]") {
+  TestFixture f;
+  f.build();
+  auto profile = PM25_LEVELS;
+  profile.percent[0] = 2;
+  f.svc->back_set_brightness(LedBrightness::Bright);
+  f.svc->back_update_pm25(1, profile);
+  {
+    REQUIRE_CALL(f.driver, set_rgb(trompeloeil::_, 0, 5, 0)).TIMES(5).RETURN(true);
+    f.svc->pump_for_test(0);
+  }
+  f.svc->back_update_pm25(25, profile);
+  {
+    REQUIRE_CALL(f.driver, set_rgb(trompeloeil::_, 255, 0, 0)).TIMES(5).RETURN(true);
+    f.svc->pump_for_test(1);
+  }
+  f.svc->back_set_brightness(LedBrightness::Off);
+  REQUIRE_CALL(f.driver, set_rgb(trompeloeil::_, 0, 0, 0)).TIMES(5).RETURN(true);
+  f.svc->pump_for_test(2);
+}

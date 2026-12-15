@@ -11,15 +11,17 @@ struct LedProfile {
   std::array<uint16_t, LEVELS> starts;
   std::array<uint8_t, LEVELS> colors = {0, 1, 2, 3, 4, 5};
 
+  std::array<uint8_t, LEVELS> percent = {100, 100, 100, 100, 100, 100};
+
   bool operator==(const LedProfile &other) const {
-    return starts == other.starts && colors == other.colors;
+    return starts == other.starts && colors == other.colors && percent == other.percent;
   }
 
   bool valid(uint16_t maximum) const {
     if (starts[0] != 0 || starts.back() > maximum)
       return false;
     for (uint8_t i = 0; i < LEVELS; ++i) {
-      if (colors[i] >= std::size(COLORS) || (i && starts[i] <= starts[i - 1]))
+      if (percent[i] > 100 || colors[i] >= std::size(COLORS) || (i && starts[i] <= starts[i - 1]))
         return false;
     }
     return true;

@@ -372,11 +372,11 @@ private:
   uint8_t _tag_scroll_start = 0;
 
   // Level editing is local until the user saves a boundary or picks a color.
-  enum class LevelPage : uint8_t { List, Detail, Start, Color, Reset };
+  enum class LevelPage : uint8_t { List, Detail, Start, Brightness, Color, Reset };
   LevelPage _level_page = LevelPage::List;
   uint8_t _level_row = FIRST_CONTENT_ROW;
   uint8_t _level = 0;
-  uint16_t _draft_start = 0;
+  uint16_t _draft_value = 0;
   LedProfiles _led_profiles = DEFAULT_LED_PROFILES;
   void populate_level_rows(DisplayValues &v) const;
   UIActionResult dispatch_levels(InputSource source);

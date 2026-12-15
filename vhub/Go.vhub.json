@@ -692,8 +692,8 @@
           "expected_result": "All five rear LEDs on V1 or all four on V2 illuminate at each level. Dim, Mid, and Bright produce visibly increasing brightness. Selecting Off turns every rear LED off."
         },
         {
-          "action": "Select Bright. In Settings > LED Levels, record the current AQI range color, change it to Blue and inspect the back LEDs. Restore the original color.",
-          "expected_result": "The range and color are readable. The back LEDs turn blue and return to the original color."
+          "action": "Select Bright. In Settings > LED Levels, record the current AQI range color, change it to Blue and inspect the back LEDs. Record its brightness, compare 2% with 100% and restore both choices.",
+          "expected_result": "The range and color are readable. All rear LEDs turn blue. At 2% they are visibly fainter than at 100% and recover their original appearance after restoration."
         },
         {
           "action": "Select Mid, or Dim if the original setting was Mid. Note the selected level and observe its brightness.",

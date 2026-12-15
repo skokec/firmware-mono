@@ -1087,15 +1087,27 @@ TEST_CASE("LED profiles validate before write and recover separately", "[setting
   s.led_profiles[0].starts[1] = 20;
   s.led_profiles[1].starts[5] = 10000;
   s.led_profiles[2].colors[0] = 6;
+  s.led_profiles[2].percent[0] = 2;
   CHECK_FALSE(s.equals(GoSettings{}));
   REQUIRE(save_go_settings(store, s));
   CHECK(load_go_settings(store).equals(s));
   REQUIRE(store.set_string("levels_co2", "broken") == ConfigStoreResult::OK);
   s.led_profiles[1] = CO2_LEVELS;
   CHECK(load_go_settings(store).equals(s));
+  SECTION("invalid brightness") { s.led_profiles[2].percent[0] = 101; }
   SECTION("duplicate boundary") { s.led_profiles[0].starts[1] = 101; }
   SECTION("invalid palette") { s.led_profiles[1].colors[5] = 8; }
   SECTION("cannot move zero") { s.led_profiles[2].starts[0] = 1; }
   SECTION("source limit") { s.led_profiles[0].starts[5] = 501; }
   CHECK_FALSE(save_go_settings(store, s));
+}
+
+TEST_CASE("LED brightness upgrades keep the old palette and starts", "[settings][led]") {
+  FakeConfigStore store;
+  REQUIRE(store.set_string("levels_pm25", "000006000031000152000253000504001005") ==
+          ConfigStoreResult::OK);
+  const auto profile = load_go_settings(store).led_profiles[2];
+  CHECK(profile.colors[0] == 6);
+  CHECK(profile.starts[1] == 3);
+  CHECK(profile.percent == PM25_LEVELS.percent);
 }

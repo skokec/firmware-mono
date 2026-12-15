@@ -50,11 +50,13 @@ constexpr const char *KEY_LED_PROFILES[] = {"levels_aqi", "levels_co2", "levels_
 static_assert(std::size(KEY_LED_PROFILES) == DEFAULT_LED_PROFILES.size());
 
 // Six fixed-width decimal records (five digits for the start and one for color).
-// Validate the entire source before accepting any of its settings.
+// A trailing block of six 3-digit percentages is optional on upgrade.
+constexpr size_t PROFILE_SIZE = LedProfile::LEVELS * 6;
+constexpr size_t PROFILE_WITH_BRIGHTNESS = PROFILE_SIZE + LedProfile::LEVELS * 3;
 bool load_led_profile(ConfigStore &store, size_t source, LedProfile &profile) {
   std::string text;
   if (store.get_string(KEY_LED_PROFILES[source], text) != ConfigStoreResult::OK ||
-      text.size() != LedProfile::LEVELS * 6)
+      (text.size() != PROFILE_SIZE && text.size() != PROFILE_WITH_BRIGHTNESS))
     return false;
   LedProfile candidate{};
   for (uint8_t i = 0; i < LedProfile::LEVELS; ++i) {
@@ -63,6 +65,12 @@ bool load_led_profile(ConfigStore &store, size_t source, LedProfile &profile) {
     if (parsed.ec != std::errc{} || parsed.ptr != p + 5)
       return false;
     candidate.colors[i] = p[5] - '0';
+    if (text.size() == PROFILE_WITH_BRIGHTNESS) {
+      const char *start = text.data() + PROFILE_SIZE + 3 * i;
+      const auto percent = std::from_chars(start, start + 3, candidate.percent[i]);
+      if (percent.ec != std::errc{} || percent.ptr != start + 3)
+        return false;
+    }
   }
   if (!candidate.valid(LED_MAX_START[source]))
     return false;
@@ -71,10 +79,14 @@ bool load_led_profile(ConfigStore &store, size_t source, LedProfile &profile) {
 }
 
 bool save_led_profile(ConfigStore &store, size_t source, const LedProfile &profile) {
-  char text[LedProfile::LEVELS * 6 + 1]{};
+  char text[PROFILE_WITH_BRIGHTNESS + 1]{};
   for (uint8_t i = 0; i < LedProfile::LEVELS; ++i) {
     if (snprintf(text + 6 * i, 7, "%05u%u", unsigned(profile.starts[i]),
                  unsigned(profile.colors[i])) != 6)
+      return false;
+  }
+  for (uint8_t i = 0; i < LedProfile::LEVELS; ++i) {
+    if (snprintf(text + PROFILE_SIZE + 3 * i, 4, "%03u", unsigned(profile.percent[i])) != 3)
       return false;
   }
   return store.set_string(KEY_LED_PROFILES[source], text) == ConfigStoreResult::OK;

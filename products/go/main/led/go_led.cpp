@@ -268,7 +268,21 @@ void LedService::show_level(const LedProfile &profile, float reading) {
       : color == 7
           ? Rgb{255, 255, 255}
           : air_quality::category_to_rgb(static_cast<air_quality::UsAqiCategory>(color + 1));
-  back_solid(rgb);
+  // Scale only the steady indicator. The worker still applies the global
+  // brightness, including Off, to the result. Keep the strongest channel
+  // above the Dim quantization floor for every nonzero percentage.
+  const unsigned percent = profile.percent[level];
+  const unsigned peak = std::max({rgb.r, rgb.g, rgb.b});
+  if (!percent || !peak) {
+    back_off();
+    return;
+  }
+  constexpr unsigned MIN_PEAK = (255 + BACK_SCALE_DIM - 1) / BACK_SCALE_DIM;
+  const unsigned target = std::max(MIN_PEAK, (peak * percent + 50) / 100);
+  const auto scale = [peak, target](uint8_t channel) {
+    return static_cast<uint8_t>((channel * target + peak / 2) / peak);
+  };
+  back_solid({scale(rgb.r), scale(rgb.g), scale(rgb.b)});
 }
 
 void LedService::back_update_aqi(float pm25_ugm3, const LedProfile &profile) {

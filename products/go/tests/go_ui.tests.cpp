@@ -3192,3 +3192,21 @@ TEST_CASE("LED Levels saves ordered boundaries and colors per source",
   ui.sync_settings(settings);
   select_row(ui, "CO2 0+");
 }
+
+TEST_CASE("LED brightness edits one range at a time", "[UIManager][settings][led]") {
+  UIManager ui(DEFAULT_UI_CONFIG);
+  GoSettings settings{};
+  ui.sync_settings(settings);
+  go_to_group(ui, "LED Levels");
+  open_row(ui, "AQI 0+");
+  open_row(ui, "Brightness");
+  open_row(ui, "-100");
+  open_row(ui, "+1");
+  open_row(ui, "+1");
+  CHECK(open_row(ui, "Save: 2%").action == UIAction::SettingsChanged);
+  ui.apply_to_settings(settings);
+  CHECK(settings.led_profiles[0].percent[0] == 2);
+  CHECK(settings.led_profiles[0].percent[3] == 100);
+  CHECK(settings.led_profiles[1] == CO2_LEVELS);
+  CHECK(settings.back_led_brightness == LedBrightness::Off);
+}

@@ -1371,18 +1371,21 @@ UIActionResult UIManager::dispatch_settings(InputSource source, InputType type) 
 
 // The first two rows are always Exit and Back. The first level has no
 // editable lower bound. Keep the same detail row selected after a choice.
-static constexpr int START_STEPS[] = {-100, -10, -1, 1, 10, 100};
+static constexpr int LEVEL_STEPS[] = {-100, -10, -1, 1, 10, 100};
 static constexpr uint8_t RESET_ROW = 2 + LedProfile::LEVELS;
 static constexpr uint8_t COLOR_ROW = 2;
+static constexpr uint8_t BRIGHTNESS_ROW = 3;
+static constexpr uint8_t START_ROW = 4;
 
 uint8_t UIManager::level_row_count() const {
   switch (_level_page) {
   case LevelPage::List:
     return RESET_ROW + 1;
   case LevelPage::Detail:
-    return _level == 0 ? 3 : 4;
+    return _level == 0 ? 4 : 5;
+  case LevelPage::Brightness:
   case LevelPage::Start:
-    return 3 + std::size(START_STEPS);
+    return 3 + std::size(LEVEL_STEPS);
   case LevelPage::Color:
     return 2 + std::size(LedProfile::COLORS);
   case LevelPage::Reset:
@@ -1412,16 +1415,22 @@ void UIManager::populate_level_rows(DisplayValues &v) const {
   case LevelPage::Detail:
     snprintf(label, sizeof(label), "Color: %s", LedProfile::COLORS[profile.colors[_level]]);
     copy_row(v, COLOR_ROW, label, false);
+    snprintf(label, sizeof(label), "Brightness: %u%%", unsigned(profile.percent[_level]));
+    copy_row(v, BRIGHTNESS_ROW, label, false);
     if (_level) {
       snprintf(label, sizeof(label), "Starts at: %u", unsigned(profile.starts[_level]));
-      copy_row(v, 3, label, false);
+      copy_row(v, START_ROW, label, false);
     }
     break;
+  case LevelPage::Brightness:
   case LevelPage::Start:
-    snprintf(label, sizeof(label), "Save %s: %u", source, unsigned(_draft_start));
+    if (_level_page == LevelPage::Brightness)
+      snprintf(label, sizeof(label), "Save: %u%%", unsigned(_draft_value));
+    else
+      snprintf(label, sizeof(label), "Save %s: %u", source, unsigned(_draft_value));
     copy_row(v, 2, label, false);
-    for (uint8_t i = 0; i < std::size(START_STEPS); ++i) {
-      snprintf(label, sizeof(label), "%+d", START_STEPS[i]);
+    for (uint8_t i = 0; i < std::size(LEVEL_STEPS); ++i) {
+      snprintf(label, sizeof(label), "%+d", LEVEL_STEPS[i]);
       copy_row(v, 3 + i, label, false);
     }
     break;
@@ -1448,8 +1457,11 @@ void UIManager::back_from_levels() {
     _level_page = LevelPage::List;
     return;
   case LevelPage::Start:
+  case LevelPage::Brightness:
   case LevelPage::Color:
-    _level_row = _level_page == LevelPage::Start ? 3 : COLOR_ROW;
+    _level_row = _level_page == LevelPage::Start        ? START_ROW
+                 : _level_page == LevelPage::Brightness ? BRIGHTNESS_ROW
+                                                        : COLOR_ROW;
     _level_page = LevelPage::Detail;
     return;
   }
@@ -1488,20 +1500,28 @@ UIActionResult UIManager::dispatch_levels(InputSource source) {
       _level_page = LevelPage::Color;
       _level_row = FIRST_CONTENT_ROW + profile.colors[_level];
     } else {
-      _level_page = LevelPage::Start;
-      _draft_start = profile.starts[_level];
+      const bool brightness = _level_row == BRIGHTNESS_ROW;
+      _level_page = brightness ? LevelPage::Brightness : LevelPage::Start;
+      _draft_value = brightness ? profile.percent[_level] : profile.starts[_level];
       _level_row = FIRST_CONTENT_ROW;
     }
     return {};
+  case LevelPage::Brightness:
+    if (choice != 0) {
+      _draft_value = std::clamp(_draft_value + LEVEL_STEPS[choice - 1], 0, 100);
+      return {};
+    }
+    profile.percent[_level] = _draft_value;
+    break;
   case LevelPage::Start:
     if (choice != 0) {
       const int low = profile.starts[_level - 1] + 1;
       const int high = _level + 1 < LedProfile::LEVELS ? profile.starts[_level + 1] - 1
                                                        : LED_MAX_START[_setting_back_led_indicator];
-      _draft_start = std::clamp(_draft_start + START_STEPS[choice - 1], low, high);
+      _draft_value = std::clamp(_draft_value + LEVEL_STEPS[choice - 1], low, high);
       return {};
     }
-    profile.starts[_level] = _draft_start;
+    profile.starts[_level] = _draft_value;
     break;
   case LevelPage::Color:
     profile.colors[_level] = choice;

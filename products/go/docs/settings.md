@@ -109,7 +109,7 @@ as the first setting under Display & Touch. BLE uses unsigned `pchart` IDs;
 the Local Server uses `pinnedChart` names. See the [BLE protocol](../go_ble_client.md#72-write-set-config)
 and [local configuration](local_server.md#configuration).
 
-The preference survives interval changes, even when Temperature or Humidity
+The preference survives interval changes, even when Temperature or Humidity charts
 cannot be shown below 300 seconds. See [Pinned Charts](ui_manager.md#pinned-charts).
 
 ### Measurement Corrections

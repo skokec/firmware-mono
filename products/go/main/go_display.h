@@ -152,15 +152,7 @@ struct DisplayValues {
     return !locked && active_metric != Metric::None && metric_available(active_metric);
   }
 
-  Metric chart_metric() const {
-    const Metric metric = browsing_chart() ? active_metric : pinned_chart;
-    return metric_available(metric) ? metric : Metric::None;
-  }
-
-  bool show_pinned_chart_hint() const {
-    // At longer intervals, pressure and altitude occupy the unused chart row.
-    return !show_temp_hum && pinned_chart == Metric::None && !browsing_chart();
-  }
+  Metric chart_metric() const { return browsing_chart() ? active_metric : Metric::None; }
 
   // --- List/menu content ---
   ListRow rows[MAX_LIST_ROWS] = {};

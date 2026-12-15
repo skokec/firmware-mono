@@ -569,19 +569,13 @@ constexpr int STATUS_BASELINE_Y = 12;
 constexpr int ELLIPSE_CY = 8;
 constexpr int LINK_CY = 5;
 
-// Home screen: hero blocks
-constexpr int PM_BLOCK_Y = 18;
-constexpr int PM_BLOCK_H = 72;
-constexpr int PM_LABEL_BASELINE_Y = 44;
-constexpr int PM_VALUE_BASELINE_Y = 84;
-constexpr int CO2_BLOCK_Y = 90;
-constexpr int CO2_BLOCK_H = 72;
-constexpr int CO2_LABEL_NAME_BASELINE_Y = 112;
-constexpr int CO2_LABEL_UNIT_BASELINE_Y = 113;
-constexpr int CO2_VALUE_BASELINE_Y = 153;
+// Overview and browsing share the upper 144 pixels below the status bar.
+constexpr int PM_LABEL_BASELINE_Y = 36;
+constexpr int PM_VALUE_BASELINE_Y = 100;
+constexpr int TEMPERATURE_TOP_Y = 106;
 
 // Home screen: grid
-constexpr int GRID_DIVIDER_0_Y = 162; // between CO2 and row 1
+constexpr int GRID_DIVIDER_0_Y = 162; // below temperature
 constexpr int GRID_DIVIDER_1_Y = 192; // between row 1 and row 2
 constexpr int GRID_DIVIDER_2_Y = 222; // between row 2 and row 3
 constexpr int GRID_DIVIDER_X = 64;
@@ -704,8 +698,6 @@ bool is_navigable(Screen screen) { return is_home_like(screen) || is_list_screen
 bool is_menu_navigation_screen(Screen screen) {
   return is_navigable(screen) && screen != Screen::Home;
 }
-
-bool metric_has_chart(Metric metric) { return metric != Metric::None; }
 
 bool is_float_non_negative(float value) { return value >= 0.0f; }
 
@@ -1719,115 +1711,81 @@ void DisplayService::_draw_home(const DisplayValues &v) {
     return;
   }
 
-  const bool chart_visible = metric_has_chart(v.chart_metric());
-  const bool browsing = v.browsing_chart();
+  auto *u = &_u8g2;
+  char value[24];
+  u8g2_SetFont(u, u8g2_font_helvB12_tf);
+  const char *label = v.pm_use_usaqi ? "PM2.5  US AQI" : "PM2.5  µg/m³";
+  u8g2_DrawUTF8(u, (SCREEN_W - u8g2_GetUTF8Width(u, label)) / 2, PM_LABEL_BASELINE_Y, label);
 
-  u8g2_DrawHLine(&_u8g2, 0, GRID_DIVIDER_0_Y, SCREEN_W);
-  u8g2_DrawHLine(&_u8g2, 0, GRID_DIVIDER_0_Y + 1, SCREEN_W);
-  u8g2_DrawHLine(&_u8g2, 0, GRID_DIVIDER_1_Y, SCREEN_W);
-  u8g2_DrawHLine(&_u8g2, 0, GRID_DIVIDER_2_Y, SCREEN_W);
-  if (chart_visible) {
-    u8g2_DrawHLine(&_u8g2, 0, GRID_DIVIDER_2_Y + 1, SCREEN_W);
-  }
-  if (browsing) {
-    // The chart header and plot span the full width; only Min/Max is split.
-    u8g2_DrawVLine(&_u8g2, GRID_DIVIDER_X, GRID_DIVIDER_1_Y, GRID_DIVIDER_2_Y - GRID_DIVIDER_1_Y);
-  } else {
-    const int grid_bottom =
-        !chart_visible && v.show_temp_hum ? PLOT_Y + PLOT_H - 1 : GRID_DIVIDER_2_Y;
-    u8g2_DrawVLine(&_u8g2, GRID_DIVIDER_X, GRID_DIVIDER_0_Y, grid_bottom - GRID_DIVIDER_0_Y);
-  }
+  format_pm_value(value, sizeof(value), v.pm25_ugm3, v.pm_use_usaqi);
+  // A mass just below 100 can round to "100.0". Keep the same precision
+  // as the three-digit range so it still fits the large numeric font.
+  if (strcmp(value, "100.0") == 0)
+    snprintf(value, sizeof(value), "100");
+  u8g2_SetFont(u, u8g2_font_logisoso58_tn);
+  if (u8g2_GetStrWidth(u, value) > SCREEN_W - 4)
+    u8g2_SetFont(u, u8g2_font_logisoso46_tn);
+  const int baseline = PM_VALUE_BASELINE_Y - (58 - u8g2_GetAscent(u)) / 2;
+  draw_centered_text(u, SCREEN_W / 2, baseline, value);
 
-  char buf[24];
+  u8g2_DrawHLine(u, 0, TEMPERATURE_TOP_Y, SCREEN_W);
+  u8g2_SetFont(u, u8g2_font_helvB08_tf);
+  draw_centered_text(u, SCREEN_W / 2, 119, v.show_temp_hum ? "Temperature" : "Temp may read high");
+  const float temp = temp_for_display(v.temperature_c, v.use_fahrenheit);
+  if (is_temperature_valid(v.temperature_c))
+    format_one_decimal(value, sizeof(value), temp);
+  else
+    snprintf(value, sizeof(value), "-");
+  const char *unit = v.use_fahrenheit ? "°F" : "°C";
+  u8g2_SetFont(u, u8g2_font_helvB14_tf);
+  const int unit_width = u8g2_GetUTF8Width(u, unit);
+  u8g2_SetFont(u, u8g2_font_logisoso32_tr);
+  const int width = u8g2_GetStrWidth(u, value);
+  const int left = (SCREEN_W - width - unit_width - 4) / 2;
+  draw_text(u, left, 157, value);
+  u8g2_SetFont(u, u8g2_font_helvB14_tf);
+  u8g2_DrawUTF8(u, left + width + 4, 142, unit);
+  u8g2_DrawHLine(u, 0, GRID_DIVIDER_0_Y, SCREEN_W);
+  u8g2_DrawHLine(u, 0, GRID_DIVIDER_0_Y + 1, SCREEN_W);
+  if (v.screen == Screen::MainMenu)
+    return;
 
-  // --- PM2.5 hero section ---
-
-  // Dual-font label: "PM2.5" in Logisoso16 + "(ug/m3)" or "(USAQI)" in HelvR12
-  {
-    const char *pm_name = "PM2.5";
-    const char *pm_unit = v.pm_use_usaqi ? "(USAQI)" : "(ug/m3)";
-
-    u8g2_SetFont(&_u8g2, u8g2_font_logisoso16_tr);
-    const int name_w = static_cast<int>(u8g2_GetStrWidth(&_u8g2, pm_name));
-    u8g2_SetFont(&_u8g2, u8g2_font_helvR12_tr);
-    const int unit_w = static_cast<int>(u8g2_GetStrWidth(&_u8g2, pm_unit));
-    const int total_w = name_w + unit_w;
-    const int label_x = (SCREEN_W - total_w) / 2;
-
-    u8g2_SetFont(&_u8g2, u8g2_font_logisoso16_tr);
-    draw_text(&_u8g2, label_x, PM_LABEL_BASELINE_Y, pm_name);
-    u8g2_SetFont(&_u8g2, u8g2_font_helvR12_tr);
-    draw_text(&_u8g2, label_x + name_w, PM_LABEL_BASELINE_Y, pm_unit);
-  }
-
-  // PM2.5 value — centered at x=64
-  u8g2_SetFont(&_u8g2, u8g2_font_logisoso32_tr);
-  format_pm_value(buf, sizeof(buf), v.pm25_ugm3, v.pm_use_usaqi);
-  draw_centered_text(&_u8g2, SCREEN_W / 2, PM_VALUE_BASELINE_Y, buf);
-
-  // --- CO2 hero section ---
-
-  // Dual-font label: "CO2" in Logisoso16 + "(ppm)" in HelvR12
-  {
-    const char *co2_name = "CO2";
-    const char *co2_unit = "(ppm)";
-
-    u8g2_SetFont(&_u8g2, u8g2_font_logisoso16_tr);
-    const int name_w = static_cast<int>(u8g2_GetStrWidth(&_u8g2, co2_name));
-    u8g2_SetFont(&_u8g2, u8g2_font_helvR12_tr);
-    const int unit_w = static_cast<int>(u8g2_GetStrWidth(&_u8g2, co2_unit));
-    const int total_w = name_w + unit_w;
-    const int label_x = (SCREEN_W - total_w) / 2;
-
-    u8g2_SetFont(&_u8g2, u8g2_font_logisoso16_tr);
-    draw_text(&_u8g2, label_x, CO2_LABEL_NAME_BASELINE_Y, co2_name);
-    u8g2_SetFont(&_u8g2, u8g2_font_helvR12_tr);
-    draw_text(&_u8g2, label_x + name_w, CO2_LABEL_UNIT_BASELINE_Y, co2_unit);
-  }
-
-  // CO2 value — centered at x=64
-  u8g2_SetFont(&_u8g2, u8g2_font_logisoso32_tr);
-  format_co2_value(buf, sizeof(buf), v.co2_ppm);
-  draw_centered_text(&_u8g2, SCREEN_W / 2, CO2_VALUE_BASELINE_Y, buf);
-
-  if (browsing) {
+  if (v.browsing_chart()) {
+    u8g2_DrawHLine(u, 0, GRID_DIVIDER_1_Y, SCREEN_W);
+    u8g2_DrawVLine(u, GRID_DIVIDER_X, GRID_DIVIDER_1_Y, GRID_DIVIDER_2_Y - GRID_DIVIDER_1_Y);
+    u8g2_DrawHLine(u, 0, GRID_DIVIDER_2_Y, SCREEN_W);
+    u8g2_DrawHLine(u, 0, GRID_DIVIDER_2_Y + 1, SCREEN_W);
     _draw_chart_details(v);
     return;
   }
 
-  // A pinned chart keeps the overview above it. Only active browsing replaces
-  // these rows with a chart title and statistics.
-  if (v.show_temp_hum) {
-    char temp_buf[24];
-    char hum_buf[24];
-    format_temperature_value(temp_buf, sizeof(temp_buf), v.temperature_c, v.use_fahrenheit);
-    format_humidity_value(hum_buf, sizeof(hum_buf), v.humidity_pct);
-    draw_cell(&_u8g2, 0, "Temperature", temp_buf, true);
-    draw_cell(&_u8g2, 1, "Humidity", hum_buf, false);
-  }
+  u8g2_DrawVLine(u, GRID_DIVIDER_X, GRID_DIVIDER_0_Y, GRID_DIVIDER_2_Y - GRID_DIVIDER_0_Y);
+  auto gas = [&](int x, const char *name, int index) {
+    u8g2_SetFont(u, u8g2_font_helvB12_tf);
+    draw_centered_text(u, x, 180, name);
+    format_int_index_value(value, sizeof(value), index);
+    u8g2_SetFont(u, u8g2_font_logisoso24_tn);
+    if (u8g2_GetStrWidth(u, value) > GRID_DIVIDER_X - 4)
+      u8g2_SetFont(u, u8g2_font_helvB14_tf);
+    draw_centered_text(u, x, 214, value);
+  };
+  gas(SCREEN_W / 4, "TVOC", v.tvoc_index);
+  gas(3 * SCREEN_W / 4, "NOx", v.nox_index);
+  u8g2_DrawHLine(u, 0, GRID_DIVIDER_2_Y, SCREEN_W);
 
-  const int gas_cell = v.show_temp_hum ? 2 : 0;
-  char value[24];
-  format_int_index_value(value, sizeof(value), v.tvoc_index);
-  draw_cell(&_u8g2, gas_cell, "TVOC", value, false);
-  format_int_index_value(value, sizeof(value), v.nox_index);
-  draw_cell(&_u8g2, gas_cell + 1, "NOx", value, false);
-  if (!v.show_temp_hum || !chart_visible) {
-    format_pressure_value(value, sizeof(value), v.pressure_hpa);
-    draw_cell(&_u8g2, gas_cell + 2, "Pressure", value, false);
-    format_altitude_value(value, sizeof(value), v.altitude_m, v.use_feet);
-    draw_cell(&_u8g2, gas_cell + 3, "Altitude", value, false);
-  }
-  const bool thermal_chart_hidden =
-      !v.show_temp_hum && (v.pinned_chart == Metric::Temp || v.pinned_chart == Metric::Humidity);
-  if (chart_visible) {
-    _draw_chart(v);
-  } else if (v.show_pinned_chart_hint() || thermal_chart_hidden) {
-    u8g2_SetFont(&_u8g2, u8g2_font_helvR08_tr);
-    const int hint_baseline =
-        PLOT_Y + (PLOT_H + u8g2_GetAscent(&_u8g2) + u8g2_GetDescent(&_u8g2)) / 2;
-    const char *hint = thermal_chart_hidden ? "Not available" : "Pin a chart here";
-    draw_centered_text(&_u8g2, SCREEN_W / 2, hint_baseline, hint);
+  // Retain CO2 for checking the rear indicator, plus RH when reliable.
+  char co2[12], humidity[12];
+  format_co2_value(co2, sizeof(co2), v.co2_ppm);
+  u8g2_SetFont(u, u8g2_font_helvB08_tf);
+  if (v.show_temp_hum) {
+    format_humidity_value(humidity, sizeof(humidity), v.humidity_pct);
+    draw_text(u, 4, 240, "CO2");
+    draw_text(u, 31, 240, co2);
+    draw_text(u, 72, 240, "RH");
+    draw_text(u, SCREEN_W - 3 - u8g2_GetStrWidth(u, humidity), 240, humidity);
+  } else {
+    snprintf(value, sizeof(value), "CO2  %s ppm", co2);
+    draw_centered_text(u, SCREEN_W / 2, 240, value);
   }
 }
 

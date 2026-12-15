@@ -1177,7 +1177,7 @@
         },
         {
           "action": "Tap left (Up) through the charts and back to the overview, inspecting each completed refresh.",
-          "expected_result": "Charts appear in reverse order and remain readable. The arrows and highlight follow the selected chart; the PM2.5 and CO2 values above it remain unhighlighted."
+          "expected_result": "Charts appear in reverse order and remain readable. The arrows and highlight follow the selected chart; the PM2.5 and temperature values above it remain unhighlighted."
         }
       ],
       "cleanup": [
@@ -1191,8 +1191,8 @@
     },
     {
       "id": "go.display.chart-reset-lock",
-      "title": "Pinned chart returns after locking and remains selected after a power cycle",
-      "objective": "Verify that locking restores the pinned chart cleanly, unlock feedback appears and clears over the chart, and the pinned selection survives a power cycle.",
+      "title": "Locking clears the chart and keeps the browsing preference",
+      "objective": "Verify that locking restores the overview cleanly, unlock feedback appears and clears, and the pinned selection survives a power cycle.",
       "category": "Measurements",
       "sub_category": "Charts",
       "applicability": [
@@ -1213,11 +1213,11 @@
         },
         {
           "action": "Browse to PM2.5. Lock Home with a short Power press and inspect the completed refresh.",
-          "expected_result": "The CO2 pinned chart returns. The browsing header, arrows, highlight and Min/Max disappear without leftover content."
+          "expected_result": "The graph-free overview returns. The browsing header, arrows, highlight and Min/Max disappear without leftover content."
         },
         {
           "action": "Unlock with a short Power press. Watch the message and chart for 10 seconds without touching the controls.",
-          "expected_result": "Unlocked appears with the unlocked indicator, then clears without leftover text or a message rectangle. The CO2 pinned chart remains readable without browsing details."
+          "expected_result": "Unlocked appears with the unlocked indicator, then clears without leftover text or a message rectangle. TVOC and NOx remain readable without browsing details."
         },
         {
           "action": "Disconnect USB. Hold Power until Powered off is fully displayed, release, and wait 10 seconds. Press and release Power to start, allowing up to five minutes for Home. Inspect Home, then reopen Settings > Display & Touch > Pinned Chart.",
@@ -1308,8 +1308,8 @@
     },
     {
       "id": "go.display.interval-layout",
-      "title": "Interval changes redraw Home and chart hints cleanly",
-      "objective": "Verify that changing the measurement interval updates Home rows and pinned-chart hints without leftover content.",
+      "title": "Interval changes redraw Home and the temperature warning cleanly",
+      "objective": "Verify that changing the measurement interval updates Home rows and the temperature warning without leftover content.",
       "category": "Measurements",
       "sub_category": "Charts",
       "applicability": [
@@ -1326,23 +1326,23 @@
         },
         {
           "action": "Set Auto Lock to Off, Pinned Chart to None and the measurement interval to 5 minutes. Return Home.",
-          "expected_result": "Temperature/humidity, TVOC/NOx and pressure/altitude appear below PM2.5 and CO2. No chart or chart hint appears."
+          "expected_result": "PM2.5 has the largest digits, followed by temperature and the two gas indices. CO2 and humidity fit in the footer. No graph appears."
         },
         {
           "action": "Set the measurement interval to 60 seconds and return Home. Lock, then unlock with short Power presses, inspecting each completed refresh.",
-          "expected_result": "Temperature/humidity disappear and the remaining rows move up. “Pin a chart here” appears centered in the bottom row in both lock states, without clipping or leftover values."
+          "expected_result": "The temperature warning appears and humidity clears. Check both lock states for clipping and leftover values."
         },
         {
           "action": "Tap right (Down) through the charts and back to the overview.",
-          "expected_result": "Browsing skips Temperature and Humidity. The hint disappears during browsing and returns on the overview without leftover content."
+          "expected_result": "Browsing skips Temperature and Humidity. The gas readings and footer reappear cleanly on return."
         },
         {
-          "action": "Select Temperature as Pinned Chart. Inspect Home with a 60-second measurement interval while locked and unlocked, then change it to 5 minutes and inspect again. Repeat with Humidity.",
-          "expected_result": "At 60 seconds, “Not available” appears centered instead of the chart in both lock states. At 5 minutes, the hint disappears and the temperature/humidity row and pinned chart area return cleanly. The plot may be empty until history is available."
+          "action": "Select Temperature as Pinned Chart. Inspect Home with a 60-second measurement interval while locked and unlocked, then change it to 5 minutes and inspect again. On each interval unlock and press Down from Home. Repeat with Humidity.",
+          "expected_result": "The overview stays graph-free. Down opens PM2.5 at 60 seconds and the selected thermal chart at 5 minutes."
         },
         {
           "action": "Select PM2.5 as Pinned Chart. Compare Home at 5 minutes and 60 seconds.",
-          "expected_result": "At 5 minutes, temperature/humidity and TVOC/NOx appear above the chart. At 60 seconds, TVOC/NOx and pressure/altitude appear above it. Neither view has a chart hint, overlapping rows or leftover content."
+          "expected_result": "At both intervals the PM2.5 digits, temperature and gas indices fit without overlap. Only the 60-second view warns that temperature may read high."
         }
       ],
       "cleanup": [
@@ -1956,11 +1956,11 @@
           "expected_result": "CO2 measurements continue updating."
         },
         {
-          "action": "Set Pinned Chart to CO2. Return Home and photograph the chart.",
+          "action": "Set Pinned Chart to CO2. Return Home, tap Down and photograph the chart.",
           "expected_result": "Home shows the CO2 chart with multiple samples."
         },
         {
-          "action": "Set the measurement interval to 60 seconds. Open Settings > Clear Data and select Yes. Inspect Home immediately, then observe until the next measurement, allowing 90 seconds.",
+          "action": "Set the measurement interval to 60 seconds. Open Settings > Clear Data and select Yes. Inspect Home immediately, then tap Down and observe until the next measurement, allowing 90 seconds.",
           "expected_result": "Data cleared appears and the previous chart history disappears. New measurements do not restore the old history."
         },
         {

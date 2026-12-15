@@ -2794,8 +2794,8 @@ TEST_CASE("UIManager: interval boundary controls the compact home layout", "[UIM
     const auto v = ui.build_values(ctx);
     CHECK(v.show_temp_hum == (interval >= 300));
     CHECK(v.active_metric == Metric::None);
-    CHECK(v.chart_metric() == Metric::Pm25);
-    CHECK(v.chart_count == 2);
+    CHECK(v.chart_metric() == Metric::None);
+    CHECK(v.chart_count == 0);
     // Visibility never invalidates readings or mutates the source data.
     CHECK(v.temperature_c == 26.0f);
     CHECK(v.humidity_pct == 45.0f);
@@ -2804,8 +2804,7 @@ TEST_CASE("UIManager: interval boundary controls the compact home layout", "[UIM
   }
 }
 
-TEST_CASE("UIManager: compact browsing and locking reset to the default PM chart",
-          "[UIManager][metric]") {
+TEST_CASE("UIManager: locking returns to the chart-free overview", "[UIManager][metric]") {
   UIManager ui(DEFAULT_UI_CONFIG);
   GoSettings settings{};
   settings.measure_interval_seconds = 60;
@@ -2821,9 +2820,8 @@ TEST_CASE("UIManager: compact browsing and locking reset to the default PM chart
 
   auto v = ui.build_values(ctx);
   CHECK(v.active_metric == Metric::None);
-  CHECK(v.chart_metric() == Metric::Pm25);
-  CHECK(v.chart_min == 10.0f);
-  CHECK(v.chart_max == 30.0f);
+  CHECK(v.chart_metric() == Metric::None);
+  CHECK(v.chart_samples == nullptr);
   press(ui, InputSource::TouchDown);
   CHECK(ui.build_values(ctx).active_metric == Metric::Pm25);
   press(ui, InputSource::TouchDown);
@@ -2845,13 +2843,12 @@ TEST_CASE("UIManager: compact browsing and locking reset to the default PM chart
   ctx.locked = true;
   v = ui.build_values(ctx);
   CHECK(v.active_metric == Metric::None);
-  CHECK(v.chart_metric() == Metric::Pm25);
-  CHECK(v.chart_min == 10.0f);
-  CHECK(v.chart_max == 30.0f);
+  CHECK(v.chart_metric() == Metric::None);
+  CHECK(v.chart_samples == nullptr);
   ui.reset_to_home(); // Existing orchestrator lock behavior.
   ctx.locked = false;
   CHECK(ui.build_values(ctx).active_metric == Metric::None);
-  CHECK(ui.build_values(ctx).chart_metric() == Metric::Pm25);
+  CHECK(ui.build_values(ctx).chart_metric() == Metric::None);
 }
 
 TEST_CASE("UIManager: interval changes remove hidden metric focus", "[UIManager][metric]") {
@@ -2869,22 +2866,23 @@ TEST_CASE("UIManager: interval changes remove hidden metric focus", "[UIManager]
     ui.sync_settings(settings);
     CHECK_FALSE(ui.build_values(ctx).show_temp_hum);
     CHECK(ui.build_values(ctx).active_metric == Metric::None);
-    CHECK(ui.build_values(ctx).chart_metric() == Metric::Pm25);
+    CHECK(ui.build_values(ctx).chart_metric() == Metric::None);
     settings.measure_interval_seconds = 300;
     ui.sync_settings(settings);
     CHECK(ui.build_values(ctx).show_temp_hum);
-    CHECK(ui.build_values(ctx).chart_metric() == Metric::Pm25);
+    CHECK(ui.build_values(ctx).chart_metric() == Metric::None);
     press(ui, InputSource::TouchUp);
     CHECK(ui.build_values(ctx).active_metric == Metric::Altitude);
   }
 }
 
-TEST_CASE("UIManager: default PM chart handles empty and invalid history", "[UIManager][chart]") {
+TEST_CASE("UIManager: PM browsing handles empty and invalid history", "[UIManager][chart]") {
   UIManager ui(DEFAULT_UI_CONFIG);
   GoSettings settings{};
   settings.measure_interval_seconds = 60;
   ui.sync_settings(settings);
   auto ctx = make_default_ctx();
+  press(ui, InputSource::TouchDown);
   auto v = ui.build_values(ctx);
   CHECK(v.chart_samples == nullptr);
   CHECK(v.chart_count == 0);
@@ -2906,112 +2904,44 @@ TEST_CASE("UIManager: default PM chart handles empty and invalid history", "[UIM
   CHECK(v.chart_max == 12.0f);
 }
 
-TEST_CASE("UIManager: pinned chart is independent of browsing and lock state",
+TEST_CASE("UIManager: charts appear only on request, with the available pin first",
           "[UIManager][chart]") {
   for (int interval : {60, 300}) {
-    UIManager ui(DEFAULT_UI_CONFIG);
-    GoSettings settings{};
-    settings.measure_interval_seconds = interval;
-    settings.pinned_chart = Metric::Co2;
-    ui.sync_settings(settings);
-    auto ctx = make_default_ctx();
-    auto v = ui.build_values(ctx);
-    CHECK(v.chart_metric() == Metric::Co2);
-    CHECK_FALSE(v.browsing_chart());
-    press(ui, InputSource::TouchDown);
-    v = ui.build_values(ctx);
-    CHECK(v.chart_metric() == Metric::Pm25);
-    CHECK(v.browsing_chart());
-    GoSettings saved{};
-    ui.apply_to_settings(saved);
-    CHECK(saved.pinned_chart == Metric::Co2);
-    ctx.locked = true;
-    v = ui.build_values(ctx);
-    CHECK(v.chart_metric() == Metric::Co2);
-    CHECK_FALSE(v.browsing_chart());
-    ui.reset_to_home();
-    ctx.locked = false;
-    CHECK(ui.build_values(ctx).chart_metric() == Metric::Co2);
-    CHECK_FALSE(ui.build_values(ctx).browsing_chart());
-
-    settings.pinned_chart = Metric::None;
-    ui.sync_settings(settings);
-    CHECK(ui.build_values(ctx).chart_metric() == Metric::None);
-    ctx.locked = true;
-    CHECK(ui.build_values(ctx).chart_metric() == Metric::None);
-    ctx.locked = false;
-    press(ui, InputSource::TouchDown);
-    CHECK(ui.build_values(ctx).chart_metric() == Metric::Pm25);
-  }
-}
-
-TEST_CASE("UIManager: pinned chart hint uses only the empty overview row", "[UIManager][chart]") {
-  for (int interval : {30, 299, 300, 600}) {
-    CAPTURE(interval);
-    UIManager ui(DEFAULT_UI_CONFIG);
-    GoSettings settings{};
-    settings.measure_interval_seconds = interval;
-    settings.pinned_chart = Metric::None;
-    ui.sync_settings(settings);
-    auto ctx = make_default_ctx();
-
-    for (bool locked : {false, true}) {
-      ctx.locked = locked;
-      CHECK(ui.build_values(ctx).show_pinned_chart_hint() == (interval < 300));
-    }
-
-    ctx.locked = false;
-    press(ui, InputSource::TouchDown);
-    REQUIRE(ui.build_values(ctx).browsing_chart());
-    CHECK_FALSE(ui.build_values(ctx).show_pinned_chart_hint());
-
-    ctx.locked = true;
-    CHECK(ui.build_values(ctx).show_pinned_chart_hint() == (interval < 300));
-    ui.reset_to_home();
-    ctx.locked = false;
-    CHECK(ui.build_values(ctx).show_pinned_chart_hint() == (interval < 300));
-  }
-}
-
-TEST_CASE("UIManager: selected charts never show the pin hint even without history",
-          "[UIManager][chart]") {
-  UIManager ui(DEFAULT_UI_CONFIG);
-  GoSettings settings{};
-  settings.measure_interval_seconds = 30;
-  auto ctx = make_default_ctx();
-  for (auto metric : {Metric::Pm25, Metric::Co2, Metric::Temp, Metric::Humidity, Metric::Tvoc,
-                      Metric::Nox, Metric::Pressure, Metric::Altitude}) {
-    CAPTURE(static_cast<int>(metric));
-    settings.pinned_chart = metric;
-    ui.sync_settings(settings);
-    for (bool locked : {false, true}) {
-      ctx.locked = locked;
-      const auto v = ui.build_values(ctx);
-      CHECK(v.chart_count == 0);
-      CHECK_FALSE(v.show_pinned_chart_hint());
-    }
-  }
-}
-
-TEST_CASE("UIManager: hidden pinned chart returns when the interval permits it",
-          "[UIManager][chart]") {
-  for (auto metric : {Metric::Temp, Metric::Humidity}) {
-    UIManager ui(DEFAULT_UI_CONFIG);
-    GoSettings settings{};
-    settings.pinned_chart = metric;
-    for (int interval : {300, 299, 301}) {
+    for (auto pin : {Metric::None, Metric::Pm25, Metric::Co2, Metric::Temp, Metric::Humidity,
+                     Metric::Tvoc, Metric::Nox, Metric::Pressure, Metric::Altitude}) {
+      CAPTURE(interval, static_cast<int>(pin));
+      UIManager ui(DEFAULT_UI_CONFIG);
+      GoSettings settings{};
       settings.measure_interval_seconds = interval;
+      settings.pinned_chart = pin;
       ui.sync_settings(settings);
-      for (bool locked : {true, false}) {
-        auto ctx = make_default_ctx();
-        ctx.locked = locked;
+      auto ctx = make_default_ctx();
+      const auto overview = ui.build_values(ctx);
+      CHECK(overview.chart_metric() == Metric::None);
+      const auto first =
+          pin == Metric::None || !overview.metric_available(pin) ? Metric::Pm25 : pin;
+      bool visited[9]{};
+      for (int i = 0; i < (interval < 300 ? 6 : 8); ++i) {
+        press(ui, InputSource::TouchDown);
         const auto v = ui.build_values(ctx);
-        CHECK(v.chart_metric() == (interval < 300 ? Metric::None : metric));
-        CHECK_FALSE(v.browsing_chart());
+        REQUIRE(v.browsing_chart());
+        if (!i)
+          CHECK(v.chart_metric() == first);
+        const auto index = static_cast<uint8_t>(v.chart_metric());
+        REQUIRE_FALSE(visited[index]);
+        visited[index] = true;
+        ctx.locked = true;
+        CHECK(ui.build_values(ctx).chart_metric() == Metric::None);
+        ctx.locked = false;
       }
+      press(ui, InputSource::TouchDown);
+      CHECK(ui.build_values(ctx).chart_metric() == Metric::None);
+      press(ui, InputSource::TouchDown);
+      press(ui, InputSource::TouchEnter);
+      CHECK(ui.build_values(ctx).chart_metric() == Metric::None);
       GoSettings saved{};
       ui.apply_to_settings(saved);
-      CHECK(saved.pinned_chart == metric);
+      CHECK(saved.pinned_chart == pin);
     }
   }
 }

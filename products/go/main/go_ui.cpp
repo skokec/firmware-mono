@@ -358,7 +358,6 @@ DisplayValues UIManager::build_values(const BuildContext &ctx) const {
     break;
   case Screen::MainMenu:
     populate_menu_rows(v);
-    populate_chart(v, ctx.cache, ctx.cache_count);
     break;
   case Screen::TrackingMenu:
     populate_tracking_rows(v);
@@ -1010,12 +1009,25 @@ void UIManager::browse_metric(int delta) {
   // (display_off is suppressed by the orchestrator), so browsing is valid.
   //
   const bool show_temp_hum = display_temp_hum_for_interval(setting_measure_interval_seconds());
-  int index = static_cast<int>(_active_metric);
-  do {
-    index = wrap(index + delta, CHART_OPTION_COUNT);
-    _active_metric = static_cast<Metric>(index);
-  } while (!show_temp_hum &&
-           (_active_metric == Metric::Temp || _active_metric == Metric::Humidity));
+  // Keep the overview in the cycle. Put the saved chart first, and
+  // preserve the normal order of all other available metrics.
+  Metric order[CHART_OPTION_COUNT] = {Metric::None};
+  int count = 1;
+  auto available = [show_temp_hum](Metric metric) {
+    return metric != Metric::None &&
+           (show_temp_hum || (metric != Metric::Temp && metric != Metric::Humidity));
+  };
+  if (available(_setting_pinned_chart))
+    order[count++] = _setting_pinned_chart;
+  for (int i = 1; i < CHART_OPTION_COUNT; ++i) {
+    const Metric metric = static_cast<Metric>(i);
+    if (metric != _setting_pinned_chart && available(metric))
+      order[count++] = metric;
+  }
+  int index = 0;
+  while (index < count && order[index] != _active_metric)
+    ++index;
+  _active_metric = order[wrap(index + delta, count)];
 }
 
 // ---------------------------------------------------------------------------

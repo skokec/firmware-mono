@@ -178,7 +178,7 @@ Key points:
 - `wifi_connected` (`bool`): selects the connected vs disconnected Wi-Fi glyph (`WifiService::is_online()`)
 - Invalid sentinels from `MeasuresInvalid`; `0xFF` for battery
 - `use_feet` (`bool`): convert the pressure-derived meter value to whole feet
-  only while formatting the Home altitude cell
+  only while formatting altitude during browsing
 - `ble_passkey` (`uint32_t`): 6-digit passkey for PairingPasskey screen
 - `info_text` (`const char *`): caller-owned ASCII string for `Screen::Info`; null or empty renders a blank canvas
 - `provisioning_status` (`const char *`): transport-aware status text for `Screen::Provisioning`; auto-wrapped to at most 2 lines so long strings (`Connected! 192.168.x.y`, `Connect failed - try again`) stay inside the canvas
@@ -419,9 +419,9 @@ Screen dispatch:
   `QMAX_UP` / `RES_UP` / `OCVTAKEN` flags — or `FG: NO DATA` when invalid. Built
   directly by `FgLearningRunner` (no `UIManager`). See
   [`fg_learning.md`](fg_learning.md).
-- **Home:** PM2.5 and CO2 hero blocks above the measurement grid or active
-  chart details. Only the chart header is highlighted while browsing;
-  hero values remain unhighlighted. See [Home Charts](#home-charts).
+- **Home** shows PM2.5 above temperature, with TVOC and NOx below.
+  CO2 and available humidity share the footer. Browsing replaces the
+  lower section with [chart details](#home-charts).
 - **MainMenu:** Home screen (metric cleared to None) + overlay at y=162.
   The 2 px-thick 1st grid divider is preserved as the menu top border.
   Menu rows use full 128 px-wide selection rects. Portable shows Exit Menu,
@@ -461,23 +461,15 @@ Screen dispatch:
 
 ### Home Charts
 
-Intervals below 300 seconds hide temperature and humidity cells and charts
-because frequent PM operation heats the enclosure. This is a display policy:
-collection, storage, and cloud, BLE, and local-server payloads retain those fields.
+Home is graph-free, including while locked and on wake. The upper block
+uses a 58-pixel PM2.5 font, stepping down to 46 pixels for wide values.
+Temperature remains visible below it in °C or °F. The lower block shows
+TVOC and NOx in two columns, then CO2 and optional relative humidity.
 
-With no active browsing selection, the lower rows are:
-
-| Interval | Visible Pinned Chart | Rows Below PM2.5 and CO2 |
-|---|---|---|
-| Below 300 s | Yes | TVOC/NOx; pressure/altitude; chart |
-| Below 300 s | No | TVOC/NOx; pressure/altitude; chart hint |
-| 300 s or longer | Yes | Temperature/humidity; TVOC/NOx; chart |
-| 300 s or longer | No | Temperature/humidity; TVOC/NOx; pressure/altitude |
-
-Below 300 seconds, the empty chart row shows “Pin a chart here” for None or
-“Not available” for pinned Temperature/Humidity. These are single-line, centered
-labels in the small regular font. A supported chart with no history stays blank.
-At longer intervals, None uses the pressure/altitude row instead of a hint.
+Below 300 seconds frequent PM operation heats the enclosure. Home warns
+that temperature may read high and omits humidity. Temperature and humidity
+history remain hidden at these intervals. Storage and transmitted data are
+unchanged.
 
 While unlocked and browsing, these rows become the highlighted metric header,
 Min/Max, and chart. The header has a regular metric name above a bold value and
@@ -485,20 +477,19 @@ unit; TVOC/NOx have no unit suffix. Up/down icons flank the centered header.
 Temperature uses °C/°F in the grid, header, and Min/Max. Empty history shows
 dashes for Min/Max and no plotted line.
 
-Locked and unselected views show the pinned chart without a title, highlight,
-navigation arrows, or Min/Max. See [Pinned Charts](ui_manager.md#pinned-charts)
-for selection and interval rules. Timer wake uses the same history extraction;
-the early button-wake snapshot retains the preference but has no chart samples
-until the normal update supplies them.
+See [Pinned Charts](ui_manager.md#pinned-charts) for browsing order.
+Timer wake skips chart extraction and keeps logging measurements.
 
 ### Fonts
 
 | Font | Usage |
 |---|---|
-| `u8g2_font_logisoso32_tr` | Hero section values (PM2.5, CO2), Pairing passkey |
-| `u8g2_font_logisoso16_tr` | Hero section metric name labels |
+| `u8g2_font_logisoso58_tn`, `u8g2_font_logisoso46_tn` | PM2.5 |
+| `u8g2_font_logisoso32_tr` | Temperature and pairing passkey |
+| `u8g2_font_logisoso24_tn` | TVOC and NOx |
+| `u8g2_font_helvB12_tf` | PM2.5 and gas labels |
 | `u8g2_font_helvB14_tf` | Shutdown brand header / title lines, Pairing title |
-| `u8g2_font_helvR12_tr` | Hero section unit labels, Shutdown action line, Pairing hint |
+| `u8g2_font_helvR12_tr` | Shutdown action line, Pairing hint |
 | `u8g2_font_helvR08_tr` | Grid and chart-header labels, About page info text, Shutdown detail line |
 | `u8g2_font_helvB08_tf` | Grid and chart-header values and units, About page title |
 | `u8g2_font_6x10_tr` | Menu/list row text, logo text |

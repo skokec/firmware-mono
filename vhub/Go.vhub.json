@@ -711,7 +711,7 @@
     {
       "id": "go.settings.led-indicator",
       "title": "LED Indicator selection is readable and survives a power cycle",
-      "objective": "Verify the AQI/CO2 menu selection, visible CO2 indication and restoration after powering off and on.",
+      "objective": "Verify the AQI, PM2.5 and CO2 menu selections, visible CO2 indication and restoration after powering off and on.",
       "category": "Display & Controls",
       "sub_category": "Indicators",
       "applicability": [
@@ -731,7 +731,7 @@
           "expected_result": "Both readings are numeric and the rear LEDs are illuminated."
         },
         {
-          "action": "Open Settings > Display & Touch > LED Indicator. Select CO2, inspect the parent menu, then reopen LED Indicator and LED Brightness.",
+          "action": "Open Settings > Display & Touch > LED Indicator. Select PM2.5 and check its label and rear color against LED Service. Then select CO2, inspect the parent menu, then reopen LED Indicator and LED Brightness.",
           "expected_result": "LED Indicator: CO2 appears directly above LED Brightness, which shows no value in the parent menu. Both rows are readable without clipping or leftover text. CO2 is selected when reopened, and LED Brightness remains Mid."
         },
         {

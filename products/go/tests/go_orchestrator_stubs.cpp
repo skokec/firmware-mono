@@ -1400,6 +1400,8 @@ void LedService::back_update_aqi(float pm25_ugm3) {
   ++test_spy::led_back_update_aqi_count;
   test_spy::led_last_aqi_pm25 = pm25_ugm3;
 }
+float test_pm25_indicator = MeasuresInvalid::PM;
+void LedService::back_update_pm25(float ugm3) { test_pm25_indicator = ugm3; }
 void LedService::back_update_co2(int ppm) {
   ++test_spy::led_back_update_co2_count;
   test_spy::led_last_co2_ppm = ppm;

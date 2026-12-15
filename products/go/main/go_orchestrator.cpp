@@ -1054,6 +1054,13 @@ void Orchestrator::update_back_led_indicator() {
       _svc.led_service.back_clear_aqi();
     }
     return;
+  case BackLedIndicator::Pm25:
+    if (_corrected_measures.pm_a.is_pm_25_valid()) {
+      _svc.led_service.back_update_pm25(_corrected_measures.pm_a.pm_25);
+    } else {
+      _svc.led_service.back_off();
+    }
+    return;
   case BackLedIndicator::Co2:
     if (_corrected_measures.co2.is_valid()) {
       _svc.led_service.back_update_co2(_corrected_measures.co2.co2);

@@ -27,7 +27,7 @@ constexpr const char *PINNED_CHART_VALUES[] = {
     "none", "pm25", "co2", "temperature", "humidity", "tvoc", "nox", "pressure", "altitude"};
 constexpr const char *CONFIG_CONTROL_VALUES[] = {"cloud", "local", "both"};
 constexpr const char *GPS_MODE_VALUES[] = {"off", "tracking", "always"};
-constexpr const char *BACK_LED_INDICATOR_VALUES[] = {"aqi", "co2"};
+constexpr const char *BACK_LED_INDICATOR_VALUES[] = {"aqi", "co2", "pm25"};
 constexpr const char *LED_MODE_VALUES[] = {"co2", "pm", "iaqs", "off"};
 
 bool is_whitespace(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }

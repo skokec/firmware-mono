@@ -3143,7 +3143,7 @@ TEST_CASE("UIManager: LED Indicator shows its value and retains the selected opt
         initial == BackLedIndicator::Aqi ? "LED Indicator: AQI" : "LED Indicator: CO2";
     CHECK(std::string(values.rows[values.selected_row].text) == initial_label);
     open_row(ui, "LED Indicator");
-    check_rows(ui, {"Exit", "Back", "AQI", "CO2"});
+    check_rows(ui, {"Exit", "Back", "AQI", "CO2", "PM2.5"});
     CHECK(ui.build_values(make_default_ctx()).selected_row == 2 + static_cast<uint8_t>(initial));
     const auto next =
         initial == BackLedIndicator::Aqi ? BackLedIndicator::Co2 : BackLedIndicator::Aqi;

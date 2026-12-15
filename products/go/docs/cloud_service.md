@@ -184,7 +184,7 @@ and queues a value-only `FetchConfigEventPayload`. Supported fields map into
 | `temperatureUnit` | `"c"`, `"f"` | `use_fahrenheit` |
 | `measurementInterval` | Integer 1 .. 3600 | `measure_interval_seconds` (Portable/Stationary; Energy Saving is separate) |
 | `gpsMode` | `"off"`, `"tracking"`, `"always"` | `gps_mode` |
-| `backLedIndicator` | `"aqi"`, `"co2"` | `back_led_indicator` |
+| `backLedIndicator` | `"aqi"`, `"co2"`, `"pm25"` | `back_led_indicator` |
 | `backLedBrightness` | Integer 0 .. 3 | `back_led_brightness` |
 | `touchLedIntensity` | Integer 0 .. 2 | `touch_led_intensity` |
 | `buzzerEnabled` | Boolean | `buzzer_enabled` |

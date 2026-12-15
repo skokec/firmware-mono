@@ -1846,9 +1846,7 @@ static void enc_bled(CborEncoder &m, const GoSettings &s) {
   cbor_encode_uint(&m, static_cast<uint64_t>(s.back_led_brightness));
 }
 static void enc_bledi(CborEncoder &m, const GoSettings &s) {
-  cbor_encode_text_stringz(&m, s.back_led_indicator == BackLedIndicator::Co2
-                                   ? BLE_VAL_BACK_LED_INDICATOR_CO2
-                                   : BLE_VAL_BACK_LED_INDICATOR_AQI);
+  cbor_encode_text_stringz(&m, led_indicator_wire(s.back_led_indicator));
 }
 static void enc_tled(CborEncoder &m, const GoSettings &s) {
   cbor_encode_uint(&m, static_cast<uint64_t>(s.touch_led_intensity));
@@ -2410,16 +2408,11 @@ BleConfigDecodeResult BleService::decode_config_write(const uint8_t *buf, size_t
       result.requested_fields |= static_cast<uint32_t>(GoConfigField::BackLedIndicator);
       cbor_value_advance(&it);
       result.recognized_config_key_count++;
-      bool is_aqi = false;
-      bool is_co2 = false;
-      if (cbor_value_is_text_string(&it) &&
-          cbor_value_text_string_equals(&it, BLE_VAL_BACK_LED_INDICATOR_AQI, &is_aqi) ==
-              CborNoError &&
-          cbor_value_text_string_equals(&it, BLE_VAL_BACK_LED_INDICATOR_CO2, &is_co2) ==
-              CborNoError &&
-          (is_aqi || is_co2)) {
-        settings.back_led_indicator = is_co2 ? BackLedIndicator::Co2 : BackLedIndicator::Aqi;
-      } else {
+      char value[8] = {};
+      size_t length = sizeof(value) - 1;
+      if (!cbor_value_is_text_string(&it) ||
+          cbor_value_copy_text_string(&it, value, &length, nullptr) != CborNoError ||
+          !parse_led_indicator({value, length}, settings.back_led_indicator)) {
         result.has_invalid_config_values = true;
       }
       handled = true;

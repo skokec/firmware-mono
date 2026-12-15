@@ -1034,7 +1034,8 @@ TEST_CASE("Local Server selection is persisted and participates in settings equa
 }
 
 TEST_CASE("back LED indicator persists independently of brightness", "[settings][led]") {
-  for (const auto indicator : {BackLedIndicator::Aqi, BackLedIndicator::Co2}) {
+  for (const auto indicator :
+       {BackLedIndicator::Aqi, BackLedIndicator::Co2, BackLedIndicator::Pm25}) {
     for (const auto brightness :
          {LedBrightness::Off, LedBrightness::Dim, LedBrightness::Mid, LedBrightness::Bright}) {
       FakeConfigStore store;
@@ -1058,7 +1059,7 @@ TEST_CASE("back LED indicator rejects invalid values and recovers corrupt storag
           "[settings][led][validation]") {
   CHECK(is_back_led_indicator_valid(static_cast<int>(BackLedIndicator::Aqi)));
   CHECK(is_back_led_indicator_valid(static_cast<int>(BackLedIndicator::Co2)));
-  for (const int invalid : {-1, 2, 255}) {
+  for (const int invalid : {-1, 3, 255}) {
     CAPTURE(invalid);
     CHECK_FALSE(is_back_led_indicator_valid(invalid));
     FakeConfigStore store;

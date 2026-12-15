@@ -596,7 +596,7 @@ Read the characteristic to receive the full device configuration.
 | `"gps_mode"` | text | GPS mode (see table below) |
 | `"auto_lock"` | uint | Auto-lock timeout (seconds) |
 | `"op_mode"` | text | Operating mode (see table below) |
-| `"bledi"` | text | Back LED indicator: `"aqi"` (default) or `"co2"` |
+| `"bledi"` | text | Back LED indicator: `"aqi"` (default), `"co2"` or `"pm25"` |
 | `"bled"` | uint | Back LED brightness: 0=Off, 1=Dim, 2=Mid, 3=Bright |
 | `"tled"` | uint | Touch LED intensity: 0=Off, 1=Dim, 2=Bright |
 | `"buz"` | bool | Buzzer enabled |
@@ -703,7 +703,7 @@ silently ignored for backward compatibility. They do not modify any setting.
 | `"gps_mode"` | text | `"off"`, `"tracking"`, or `"always"` |
 | `"auto_lock"` | uint | 0 (disabled), 10, 30, or 60 seconds |
 | `"op_mode"` | text | `"portable"`, `"stationary"`, or `"offline"` |
-| `"bledi"` | text | `"aqi"` or `"co2"` |
+| `"bledi"` | text | `"aqi"`, `"co2"` or `"pm25"` |
 | `"bled"` | uint | 0–3 (back LED brightness) |
 | `"tled"` | uint | 0–2 (touch LED intensity; writes supported on V1 only) |
 | `"buz"` | bool | Buzzer enabled |

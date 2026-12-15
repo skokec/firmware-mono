@@ -188,7 +188,7 @@ records.
 | Local API Measures | Corrected | Publishes the latest corrected snapshot |
 | Current display | Corrected | Applies unit and AQI presentation after correction |
 | Display charts | Corrected | Corrects raw cache copies in the chart scratch buffer at render time |
-| Back LED indicator | Selected field | AQI uses corrected PM2.5; CO2 uses the unchanged CO2 reading |
+| Back LED indicator | Selected field | AQI and direct PM2.5 use corrected PM2.5; CO2 uses the unchanged CO2 reading |
 | AirGradient cloud POST | Raw | Cloud receives the authoritative sensor snapshot |
 | RTC measurement cache | Raw | Preserves chart samples without a correction version |
 | Persistent route storage | Raw | Preserves route points without a correction version |

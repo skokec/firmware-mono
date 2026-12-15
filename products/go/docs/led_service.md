@@ -119,11 +119,15 @@ Output per channel: `(effect_value * scale) / 255`.
 
 ### Selected Indicator
 
-`LED Indicator` selects AQI (default) or CO2, independently of `LED Brightness`.
-The orchestrator uses corrected PM2.5 for AQI and the unchanged CO2 reading for
-CO2. Selecting a source immediately uses its latest reading; invalid or missing
-data turns the back LEDs off, without falling back to the other source. There
-is no hysteresis. PM Display units do not affect either indicator.
+`LED Indicator` selects AQI (default), CO2 or PM2.5. AQI and direct PM2.5
+use corrected PM2.5. Direct mode compares the concentration in µg/m³ with
+the start of each range, without converting to AQI. The default colors are
+green below 5, yellow from 5, orange from 15, red from 25, purple from 50
+and brown from 100. CO2 uses the unchanged ppm reading.
+
+Selection immediately uses the latest reading. Missing or invalid data turns
+the back LEDs off. There is no hysteresis or fallback. PM Display units and
+LED Brightness are independent of the selected source.
 
 Diagnostic and melody overrides restore the selected indicator afterward.
 Brightness Off preserves the selection and logical color for later use.

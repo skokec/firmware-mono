@@ -167,7 +167,7 @@ and cross-field policy.
 | Field | JSON Type | Values | Description |
 |---|---|---|---|
 | `frontLedBrightness` | Integer | Product-defined range | Front LED brightness. |
-| `backLedIndicator` | String | `aqi`, `co2` | Back LED indicator selection, independent of brightness. |
+| `backLedIndicator` | String | `aqi`, `co2`, `pm25` | Back LED indicator selection, independent of brightness. |
 | `backLedBrightness` | Integer | Product-defined range | Back LED brightness. |
 | `touchLedIntensity` | Integer | Product-defined range | Touch LED intensity. |
 | `buzzerEnabled` | Boolean | `true`, `false` | Buzzer enablement. |

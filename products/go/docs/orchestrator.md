@@ -29,7 +29,7 @@ For system composition and the producer-to-consumer overview, start with
 | `StorageService` | product (`go_storage.h`) | Cache measurements, persist route data |
 | `PowerService` | product (`go_power.h`) | BMS polling, sleep entry, RTC state, shutdown |
 | `UIManager` | product (`go_ui.h`) | Screen navigation, input dispatch, display value building |
-| `LedService` | product (`led/go_led.h`) | Back/touch LED brightness, selected AQI/CO2 color, touch flash, animations |
+| `LedService` | product (`led/go_led.h`) | Back/touch LED brightness, selected indicator color, touch flash, animations |
 | `BleService` | product (`go_ble.h`) | Portable BLE peripheral; initialised on Portable entry, torn down on leave |
 | `WifiService` | product (`go_wifi.h`) | Stationary Wi-Fi lifecycle: saved-network connection, manufacturing factory credentials, provisioning, reconnect |
 | `CloudService` | product (`go_cloud.h`) | Raw measurement uploads, remote configuration, Wi-Fi OTA availability checks |
@@ -605,7 +605,7 @@ See [Local Server](local_server.md).
 
 ### update_back_led_indicator()
 
-Uses corrected PM2.5 for AQI or the unchanged CO2 reading, validating the selected
+Uses corrected PM2.5 for AQI and direct PM2.5 or the unchanged CO2 reading, validating the selected
 field before rendering. Invalid data clears the back LEDs without fallback.
 Measurements, settings activation, and diagnostic/melody restoration call this
 helper; callers preserve diagnostic ownership guards. See

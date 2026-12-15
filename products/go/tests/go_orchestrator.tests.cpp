@@ -12931,6 +12931,24 @@ TEST_CASE("LED indicator UI change persists and switches using the latest measur
   CHECK(test_spy::led_back_update_co2_count == 0);
 }
 
+TEST_CASE("Direct PM2.5 indication ignores display units and clears on missing PM",
+          "[Orchestrator][led]") {
+  extern float test_pm25_indicator;
+  TestFixture f;
+  f.settings.back_led_indicator = BackLedIndicator::Pm25;
+  f.settings.pm_use_usaqi = true;
+  auto orch = f.make_orchestrator();
+  MeasuresAGo sample{};
+  sample.pm_a.pm_25 = 14.9f;
+  A::on_sensor_data(orch, sample);
+  CHECK(test_pm25_indicator == 14.9f);
+  CHECK(test_spy::led_back_update_aqi_count == 0);
+  sample.pm_a.pm_25 = MeasuresInvalid::PM;
+  sample.co2.co2 = 800;
+  A::on_sensor_data(orch, sample);
+  CHECK(test_spy::led_back_off_count == 1);
+}
+
 TEST_CASE("CO2 indicator validates its own field and never falls back to PM",
           "[Orchestrator][led]") {
   TestFixture f;

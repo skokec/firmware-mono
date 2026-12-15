@@ -12,6 +12,8 @@
 
 #include <cstdint>
 #include <type_traits>
+#include <iterator>
+#include <string_view>
 
 #include "go_types.h"
 #include "led/go_led_types.h"
@@ -26,7 +28,25 @@ enum class ConfigurationControl : uint8_t {
 enum class BackLedIndicator : uint8_t {
   Aqi = 0,
   Co2 = 1,
+  Pm25 = 2,
 };
+
+inline constexpr const char *BACK_LED_SOURCES[] = {"aqi", "co2", "pm25"};
+
+inline bool parse_led_indicator(std::string_view value, BackLedIndicator &out) {
+  for (uint8_t i = 0; i < std::size(BACK_LED_SOURCES); ++i) {
+    if (value == BACK_LED_SOURCES[i]) {
+      out = static_cast<BackLedIndicator>(i);
+      return true;
+    }
+  }
+  return false;
+}
+
+inline const char *led_indicator_wire(BackLedIndicator source) {
+  const auto i = static_cast<uint8_t>(source);
+  return BACK_LED_SOURCES[i < std::size(BACK_LED_SOURCES) ? i : 0];
+}
 
 enum class GoConfigField : uint32_t {
   PmStandard = 1U << 0,
@@ -87,7 +107,7 @@ inline bool is_led_brightness_valid(int value) {
 
 inline bool is_back_led_indicator_valid(int value) {
   return value >= static_cast<int>(BackLedIndicator::Aqi) &&
-         value <= static_cast<int>(BackLedIndicator::Co2);
+         value <= static_cast<int>(BackLedIndicator::Pm25);
 }
 
 inline bool is_touch_led_intensity_valid(int value) {

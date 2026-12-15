@@ -1342,7 +1342,9 @@ TEST_CASE("Go local API maps and reports both back LED indicators") {
   const struct {
     const char *wire;
     BackLedIndicator indicator;
-  } choices[] = {{"aqi", BackLedIndicator::Aqi}, {"co2", BackLedIndicator::Co2}};
+  } choices[] = {{"aqi", BackLedIndicator::Aqi},
+                 {"co2", BackLedIndicator::Co2},
+                 {"pm25", BackLedIndicator::Pm25}};
   for (const auto &choice : choices) {
     Fixture fixture;
     fixture.service->set_access(ConfigAccess::ReadWrite);

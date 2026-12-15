@@ -447,7 +447,7 @@ TEST_CASE("config field wire keys map correctly", "[config][parse]") {
 }
 
 TEST_CASE("config back LED indicator round-trips exact choices", "[config][parse][serialize]") {
-  for (const char *value : {"aqi", "co2"}) {
+  for (const char *value : {"aqi", "co2", "pm25"}) {
     LocalServerConfig cfg{};
     const auto result = parse(std::string("{\"backLedIndicator\":\"") + value + "\"}", cfg);
     REQUIRE(result.status == config_json::ParseStatus::Ok);

@@ -327,11 +327,8 @@ FetchConfigEventPayload parse_cloud_config(const char *buffer, size_t bytes) {
   }
 
   const cJSON *back_led_indicator = cJSON_GetObjectItemCaseSensitive(root, JSON_BACK_LED_INDICATOR);
-  bool use_co2_indicator = false;
-  if (back_led_indicator != nullptr &&
-      parse_string_bool(back_led_indicator, JSON_BACK_LED_INDICATOR, "aqi", "co2",
-                        use_co2_indicator)) {
-    update.back_led_indicator = use_co2_indicator ? BackLedIndicator::Co2 : BackLedIndicator::Aqi;
+  if (cJSON_IsString(back_led_indicator) &&
+      parse_led_indicator(back_led_indicator->valuestring, update.back_led_indicator)) {
     update.update_mask |= static_cast<uint32_t>(GoConfigField::BackLedIndicator);
   }
 

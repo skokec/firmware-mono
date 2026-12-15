@@ -1172,6 +1172,27 @@ TEST_CASE("LedService: auto-restore from Off", "[LedService][back][restore]") {
   f.svc->pump_for_test(200);
 }
 
+TEST_CASE("Direct PM2.5 levels start at the configured concentration", "[LedService][back]") {
+  struct Case {
+    float pm;
+    Rgb color;
+  };
+  const Case cases[] = {{4.99f, {0, 255, 0}}, {5, {255, 255, 0}}, {14.99f, {255, 255, 0}},
+                        {15, {255, 128, 0}},  {25, {255, 0, 0}},  {50, {128, 0, 128}},
+                        {100, {139, 69, 19}}};
+  for (const auto &test : cases) {
+    CAPTURE(test.pm);
+    TestFixture f;
+    f.build();
+    f.svc->back_set_brightness(LedBrightness::Bright);
+    f.svc->back_update_pm25(test.pm);
+    REQUIRE_CALL(f.driver, set_rgb(trompeloeil::_, test.color.r, test.color.g, test.color.b))
+        .TIMES(5)
+        .RETURN(true);
+    f.svc->pump_for_test(0);
+  }
+}
+
 TEST_CASE("LedService: CO2 uses the shared category colors", "[LedService][back][co2]") {
   struct Case {
     int ppm;

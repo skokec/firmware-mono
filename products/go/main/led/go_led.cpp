@@ -275,6 +275,21 @@ void LedService::back_update_aqi(float pm25_ugm3) {
 
 void LedService::back_clear_aqi() { back_off(); }
 
+void LedService::back_update_pm25(float ugm3) {
+  if (!std::isfinite(ugm3) || ugm3 < 0) {
+    back_off();
+    return;
+  }
+  constexpr int starts[] = {5, 15, 25, 50, 100};
+  uint8_t level = 1;
+  for (int start : starts) {
+    if (ugm3 >= start) {
+      ++level;
+    }
+  }
+  back_solid(air_quality::category_to_rgb(static_cast<air_quality::UsAqiCategory>(level)));
+}
+
 void LedService::back_update_co2(int ppm) {
   const auto category = air_quality::co2_to_category(ppm);
   if (category == air_quality::Co2Category::Invalid) {

@@ -1644,9 +1644,11 @@ TEST_CASE("BLE: LED indicator round-trips and notifies independently of brightne
 
   for (auto brightness :
        {LedBrightness::Off, LedBrightness::Dim, LedBrightness::Mid, LedBrightness::Bright}) {
-    for (auto indicator : {BackLedIndicator::Aqi, BackLedIndicator::Co2}) {
+    for (auto indicator : {BackLedIndicator::Aqi, BackLedIndicator::Co2, BackLedIndicator::Pm25}) {
       CAPTURE(brightness, indicator);
-      const char *wire = indicator == BackLedIndicator::Co2 ? "co2" : "aqi";
+      const char *wire = indicator == BackLedIndicator::Pm25  ? "pm25"
+                         : indicator == BackLedIndicator::Co2 ? "co2"
+                                                              : "aqi";
       auto previous = make_default_settings();
       previous.back_led_brightness = brightness;
       previous.back_led_indicator =

@@ -304,7 +304,7 @@ variants, it also supports a buzzer.
 
 LED features:
 
-- LED Indicator selects AQI (from PM2.5) or CO2; default AQI.
+- LED Indicator selects AQI (default), direct PM2.5 or CO2.
 - Independent LED Brightness and touch feedback settings.
 - Invalid readings turn the selected indicator off.
 - Boot and other short animations.
@@ -377,7 +377,7 @@ Common configurable settings include:
 - GPS mode: always off, on when tracking, or always on.
 - Operating mode: Portable, Stationary, or Energy Saving.
 - Auto-lock timeout.
-- LED Indicator (AQI or CO2) and LED Brightness.
+- LED Indicator (AQI, PM2.5 or CO2) and LED Brightness.
 - Touch LED brightness (V1 only).
 - Buzzer enabled or disabled.
 - Static IP and cloud preference for Stationary mode.

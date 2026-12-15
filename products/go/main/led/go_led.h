@@ -78,6 +78,8 @@ public:
 
   /// Resolve CO2 ppm to its category color. Invalid readings turn the LEDs off.
   void back_update_co2(int ppm);
+  /// Direct mass concentration, independent of AQI rounding and PM display units.
+  void back_update_pm25(float ugm3);
 
   /// Convenience: enqueues back_off().  Use when a PM2.5 reading fails
   /// validation so the back LEDs do not show a stale color.

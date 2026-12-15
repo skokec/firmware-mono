@@ -163,7 +163,7 @@ CONFIG_FIELD_TYPES: dict[str, tuple[type, ...]] = {
     "type": (str,),
 }
 
-BACK_LED_INDICATORS = {"aqi", "co2"}
+BACK_LED_INDICATORS = {"aqi", "co2", "pm25"}
 GPS_MODES = {"off", "tracking", "always"}
 OPERATING_MODES = {"portable", "stationary", "offline"}
 

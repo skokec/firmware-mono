@@ -59,8 +59,8 @@ static constexpr uint8_t AUTO_LOCK_COUNT = 4;
 
 static const char *const LED_BRIGHTNESS_OPTIONS[] = {"Off", "Dim", "Mid", "Bright"};
 static constexpr uint8_t LED_BRIGHTNESS_COUNT = 4;
-static const char *const LED_INDICATOR_OPTIONS[] = {"AQI", "CO2"};
-static constexpr uint8_t LED_INDICATOR_COUNT = 2;
+static const char *const LED_INDICATOR_OPTIONS[] = {"AQI", "CO2", "PM2.5"};
+static constexpr uint8_t LED_INDICATOR_COUNT = std::size(LED_INDICATOR_OPTIONS);
 
 static const char *const TOUCH_LED_OPTIONS[] = {"Off", "Dim", "Bright"};
 static constexpr uint8_t TOUCH_LED_COUNT = 3;

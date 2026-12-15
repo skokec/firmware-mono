@@ -39,8 +39,7 @@ constexpr const char *CONFIG_CONTROL_BOTH = "both";
 constexpr const char *GPS_MODE_OFF = "off";
 constexpr const char *GPS_MODE_TRACKING = "tracking";
 constexpr const char *GPS_MODE_ALWAYS = "always";
-constexpr const char *BACK_LED_INDICATOR_AQI = "aqi";
-constexpr const char *BACK_LED_INDICATOR_CO2 = "co2";
+
 constexpr int LOCAL_SERVER_CO2_ABC_DAYS_DISABLED = 0;
 
 constexpr const char *CORRECTION_NONE = "none";
@@ -419,14 +418,7 @@ LocalServerConfig GoLocalApiService::map_config(const ActiveConfigSnapshot &acti
   config.cloud_connection = !active.disable_cloud;
   config.measurement_interval_seconds = active.measure_interval_seconds;
   config.back_led_brightness = static_cast<int>(active.back_led_brightness);
-  switch (active.back_led_indicator) {
-  case BackLedIndicator::Aqi:
-    config.back_led_indicator = BACK_LED_INDICATOR_AQI;
-    break;
-  case BackLedIndicator::Co2:
-    config.back_led_indicator = BACK_LED_INDICATOR_CO2;
-    break;
-  }
+  config.back_led_indicator = led_indicator_wire(active.back_led_indicator);
   config.touch_led_intensity = static_cast<int>(active.touch_led_intensity);
   config.buzzer_enabled = active.buzzer_enabled;
   config.co2_abc_days = active.co2_abc_days == CO2_ABC_DAYS_DISABLED
@@ -634,11 +626,7 @@ ConfigSubmitResult GoLocalApiService::translate_config(const LocalServerConfig &
   }
 
   if (partial.back_led_indicator.has_value()) {
-    if (*partial.back_led_indicator == BACK_LED_INDICATOR_AQI) {
-      update.back_led_indicator = BackLedIndicator::Aqi;
-    } else if (*partial.back_led_indicator == BACK_LED_INDICATOR_CO2) {
-      update.back_led_indicator = BackLedIndicator::Co2;
-    } else {
+    if (!parse_led_indicator(*partial.back_led_indicator, update.back_led_indicator)) {
       return {ConfigSubmitStatus::InvalidValue, ConfigFieldId::BackLedIndicator};
     }
     update.update_mask |= static_cast<uint32_t>(GoConfigField::BackLedIndicator);

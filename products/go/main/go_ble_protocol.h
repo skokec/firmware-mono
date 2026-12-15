@@ -191,13 +191,6 @@ inline constexpr const char *BLE_VAL_GPS_TRACKING = "tracking";
 inline constexpr const char *BLE_VAL_GPS_ALWAYS = "always";
 
 // ---------------------------------------------------------------------------
-// Back LED indicator string values
-// ---------------------------------------------------------------------------
-
-inline constexpr const char *BLE_VAL_BACK_LED_INDICATOR_AQI = "aqi";
-inline constexpr const char *BLE_VAL_BACK_LED_INDICATOR_CO2 = "co2";
-
-// ---------------------------------------------------------------------------
 // Operating mode string values
 // ---------------------------------------------------------------------------
 

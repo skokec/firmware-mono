@@ -623,13 +623,16 @@ TEST_CASE("FETCH parses supported root scalars and ignores local-only fields",
   REQUIRE_FALSE(f.mock_rtos.last_event.fetch_config.gps_test_requested);
 }
 
-TEST_CASE("FETCH parses both LED indicators independently of brightness",
+TEST_CASE("FETCH parses LED indicators independently of brightness",
           "[CloudService][fetch][config][led]") {
-  for (const auto indicator : {BackLedIndicator::Aqi, BackLedIndicator::Co2}) {
+  for (const auto indicator :
+       {BackLedIndicator::Aqi, BackLedIndicator::Co2, BackLedIndicator::Pm25}) {
     for (const bool include_brightness : {false, true}) {
       CAPTURE(indicator, include_brightness);
       CloudFixture f;
-      const char *wire = indicator == BackLedIndicator::Co2 ? "co2" : "aqi";
+      const char *wire = indicator == BackLedIndicator::Pm25  ? "pm25"
+                         : indicator == BackLedIndicator::Co2 ? "co2"
+                                                              : "aqi";
       const std::string body = std::string(R"({"backLedIndicator":")") + wire +
                                (include_brightness ? R"(","backLedBrightness":3})" : R"("})");
       cloud_spy::fetch_body_to_write = body.c_str();

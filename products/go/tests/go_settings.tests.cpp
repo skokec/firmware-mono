@@ -129,7 +129,15 @@ private:
   std::size_t _write_attempt_count = 0;
 };
 
-static constexpr std::size_t GO_SETTINGS_WRITE_COUNT = 34;
+// Keep the write-failure sweep in sync with the groups in save_go_settings().
+static constexpr std::size_t DISPLAY_WRITES = 5;   // units, PM display, chart and lock
+static constexpr std::size_t OPERATION_WRITES = 4; // intervals, GPS and mode
+static constexpr std::size_t CLOUD_WRITES = 5;     // connection, control and sensor settings
+static constexpr std::size_t LED_WRITES = 3;
+static constexpr std::size_t NETWORK_WRITES = 6; // local server and static IP
+static constexpr std::size_t GO_SETTINGS_WRITE_COUNT =
+    DISPLAY_WRITES + OPERATION_WRITES + CLOUD_WRITES + LED_WRITES + NETWORK_WRITES + 2 +
+    9; // buzzer, onboarding and correction fields
 
 // ============================================================================
 // Defaults — load from empty store returns struct defaults

@@ -14,6 +14,26 @@ inline constexpr size_t PHYSICAL_BYTES = ROW_BYTES * PHYSICAL_ROWS;
 inline constexpr uint16_t BODY_Y = 18;
 inline constexpr uint16_t BODY_HEIGHT = 232;
 
+// Keep the full selection visible, including every wrapped line. Fill
+// remaining space above it first so moving down scrolls one row at a time.
+struct MenuWindow {
+  uint8_t first;
+  uint8_t end;
+};
+
+inline MenuWindow menu_window(const uint8_t *heights, uint8_t count, uint8_t selected, int space) {
+  if (selected >= count)
+    return {0, 0};
+  uint8_t first = selected;
+  uint8_t end = selected + 1;
+  space -= heights[selected];
+  while (first && space >= heights[first - 1])
+    space -= heights[--first];
+  while (end < count && space >= heights[end])
+    space -= heights[end++];
+  return {first, end};
+}
+
 struct PartialRegion {
   uint16_t y;
   uint16_t height;

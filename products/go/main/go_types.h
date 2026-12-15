@@ -20,6 +20,8 @@ inline constexpr bool is_chart_metric_valid(int value) {
   return value >= static_cast<int>(Metric::None) && value <= static_cast<int>(Metric::Altitude);
 }
 
+enum class MenuText : uint8_t { Small, Medium, Large };
+
 // --- Operating mode and behavior ---
 
 enum class OperatingMode : uint8_t {

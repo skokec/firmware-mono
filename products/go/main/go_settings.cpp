@@ -35,6 +35,7 @@ constexpr const char *KEY_MEASURE_INTERVAL_SECONDS = "mi";
 constexpr const char *KEY_ENERGY_SAVING_MEASURE_INTERVAL_SECONDS = "es_mi";
 constexpr const char *KEY_GPS_MODE = "gpm";
 constexpr const char *KEY_OPERATING_MODE = "opm";
+constexpr const char *KEY_MENU_TEXT = "menu_text";
 constexpr const char *KEY_USE_FAHRENHEIT = "uf";
 constexpr const char *KEY_USE_FEET = "auf";
 constexpr const char *KEY_PM_USE_USAQI = "pmu";
@@ -276,6 +277,11 @@ GoSettings load_go_settings(ConfigStore &store) {
     settings.operating_mode = static_cast<OperatingMode>(operating_mode);
   }
 
+  int menu_text = 0;
+  if (store.get_int(KEY_MENU_TEXT, menu_text) == ConfigStoreResult::OK && menu_text >= 0 &&
+      menu_text <= static_cast<int>(MenuText::Large))
+    settings.menu_text = static_cast<MenuText>(menu_text);
+
   bool use_fahrenheit = false;
   if (store.get_bool(KEY_USE_FAHRENHEIT, use_fahrenheit) == ConfigStoreResult::OK) {
     settings.use_fahrenheit = use_fahrenheit;
@@ -395,10 +401,10 @@ int GoSettings::active_measure_interval_seconds() const {
 bool GoSettings::equals(const GoSettings &other) const {
   return measure_interval_seconds == other.measure_interval_seconds &&
          energy_saving_measure_interval_seconds == other.energy_saving_measure_interval_seconds &&
-         use_fahrenheit == other.use_fahrenheit && use_feet == other.use_feet &&
-         pm_use_usaqi == other.pm_use_usaqi && pinned_chart == other.pinned_chart &&
-         gps_mode == other.gps_mode && operating_mode == other.operating_mode &&
-         auto_lock_seconds == other.auto_lock_seconds &&
+         menu_text == other.menu_text && use_fahrenheit == other.use_fahrenheit &&
+         use_feet == other.use_feet && pm_use_usaqi == other.pm_use_usaqi &&
+         pinned_chart == other.pinned_chart && gps_mode == other.gps_mode &&
+         operating_mode == other.operating_mode && auto_lock_seconds == other.auto_lock_seconds &&
          back_led_brightness == other.back_led_brightness &&
          back_led_indicator == other.back_led_indicator && led_profiles == other.led_profiles &&
          touch_led_intensity == other.touch_led_intensity &&
@@ -417,6 +423,8 @@ bool GoSettings::equals(const GoSettings &other) const {
 }
 
 bool is_go_settings_valid(const GoSettings &settings) {
+  if (settings.menu_text > MenuText::Large)
+    return false;
   if (!is_chart_metric_valid(static_cast<int>(settings.pinned_chart))) {
     return false;
   }
@@ -502,6 +510,8 @@ bool save_go_settings(ConfigStore &store, const GoSettings &settings) {
     return false;
   }
 
+  if (store.set_int(KEY_MENU_TEXT, static_cast<int>(settings.menu_text)) != ConfigStoreResult::OK)
+    return false;
   if (store.set_bool(KEY_USE_FAHRENHEIT, settings.use_fahrenheit) != ConfigStoreResult::OK) {
     return false;
   }

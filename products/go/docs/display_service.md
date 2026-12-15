@@ -427,10 +427,11 @@ Screen dispatch:
   Menu rows use full 128 px-wide selection rects. Portable shows Exit Menu,
   Start Tracking (Idle) / Tracking (Recording or Paused), Operating Mode, and Settings.
   Stationary and Energy Saving omit the tracking row.
-- **TrackingMenu/TrackingStatus/Settings/Operations/DisplayTouch/SettingsChoice/TagList/Confirm/About:** Full-screen list with
-  full 128 px-wide selection rects and vertically centered text. A
-  separator line between the header rows (Exit/Back) and content rows
-  uses a 2 px content offset to avoid touching.
+- **Settings and choices** use bold Helvetica at 10, 12 (default) or 14 pt.
+  Select Menu Text under Settings → Display & Touch. Long labels wrap at
+  word boundaries. Lists scroll to keep the highlighted row above any
+  message, with a scrollbar on the right when more rows are available.
+  Tracking Status and About keep their fixed layouts.
 - **TrackingMenu:** Exit, Back, Status, Pause Tracking / Resume Tracking, and Stop
   Tracking. Status is selected on entry.
 - **TrackingStatus:** Session and GPS views use nine rows of at most 19 characters,
@@ -501,7 +502,8 @@ until the normal update supplies them.
 | `u8g2_font_helvR12_tr` | Hero section unit labels, Shutdown action line, Pairing hint |
 | `u8g2_font_helvR08_tr` | Grid and chart-header labels, About page info text, Shutdown detail line |
 | `u8g2_font_helvB08_tf` | Grid and chart-header values and units, About page title |
-| `u8g2_font_6x10_tr` | Menu/list row text, logo text |
+| `u8g2_font_6x10_tr` | Overlay, fixed layouts and logo |
+| `u8g2_font_helvB10_tf` | Small menu text |
 | `u8g2_font_siji_t_6x10` | Battery glyph, plug glyph (57410), Wi-Fi glyphs (connected 57419 / disconnected 57879), GPS glyph |
 | `u8g2_font_open_iconic_all_1x_t` | Lock icon (glyph 0xCA), chart navigation arrows |
 | `u8g2_font_open_iconic_thing_1x_t` | Unlock icon (glyph 0x44) |

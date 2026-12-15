@@ -182,10 +182,10 @@ rows follow this order:
 | Tracking | Status, Pause Tracking or Resume Tracking, Stop Tracking |
 | Settings | Operations, Display & Touch, Hardware Test, Clear Data, Setup Guide, About Device |
 | Operations | Measurement Interval, CO2 Calibration, GPS Mode, Buzzer, Local Server (Stationary only) |
-| Display & Touch | Pinned Chart, Temperature Unit, Altitude Unit, PM Display, Auto Lock, LED Indicator, LED Brightness, Touch LED (V1 only) |
+| Display & Touch | Pinned Chart, Temperature Unit, Altitude Unit, PM Display, Auto Lock, Menu Text, LED Indicator, LED Brightness, Touch LED (V1 only) |
 | Hardware Test | Peripheral Test, GPS Test, Accelerometer Test, Battery Calibration (V1 only), Play Melody |
 
-Settings and its groups fit on one page. Opening Settings selects Operations;
+Long settings lists scroll as the selection moves. Opening Settings selects Operations,
 Operations selects Measurement Interval, Display & Touch selects Pinned Chart,
 and Hardware Test selects Peripheral Test. Reopening these menus selects the first content row.
 Choice screens select the active value; applying an ordinary setting returns

@@ -130,7 +130,7 @@ private:
 };
 
 // Keep the write-failure sweep in sync with the groups in save_go_settings().
-static constexpr std::size_t DISPLAY_WRITES = 5;   // units, PM display, chart and lock
+static constexpr std::size_t DISPLAY_WRITES = 6;   // text, units, PM display, chart and lock
 static constexpr std::size_t OPERATION_WRITES = 4; // intervals, GPS and mode
 static constexpr std::size_t CLOUD_WRITES = 5;     // connection, control and sensor settings
 static constexpr std::size_t LED_WRITES = 3;
@@ -142,6 +142,21 @@ static constexpr std::size_t GO_SETTINGS_WRITE_COUNT =
 // ============================================================================
 // Defaults — load from empty store returns struct defaults
 // ============================================================================
+
+TEST_CASE("Menu text validates and persists", "[settings]") {
+  FakeConfigStore store;
+  GoSettings s{};
+  CHECK(s.menu_text == MenuText::Medium);
+  for (const auto size : {MenuText::Small, MenuText::Large, MenuText::Medium}) {
+    s.menu_text = size;
+    REQUIRE(save_go_settings(store, s));
+    CHECK(load_go_settings(store).menu_text == size);
+  }
+  s.menu_text = static_cast<MenuText>(3);
+  CHECK_FALSE(save_go_settings(store, s));
+  REQUIRE(store.set_int("menu_text", -1) == ConfigStoreResult::OK);
+  CHECK(load_go_settings(store).menu_text == MenuText::Medium);
+}
 
 TEST_CASE("load from empty store returns struct defaults", "[settings]") {
   FakeConfigStore store;

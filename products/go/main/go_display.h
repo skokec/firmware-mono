@@ -53,7 +53,7 @@ enum class Screen : uint8_t {
   TrackingStatus,    ///< Read-only current-session and GPS details
 };
 
-inline constexpr uint8_t MAX_LIST_ROWS = 10;
+inline constexpr uint8_t MAX_LIST_ROWS = 11;
 
 // More frequent PM operation heats the enclosure enough to bias ambient T/RH.
 inline constexpr int DISPLAY_TEMP_HUM_MIN_INTERVAL_SECONDS = 300;
@@ -163,6 +163,7 @@ struct DisplayValues {
   }
 
   // --- List/menu content ---
+  MenuText menu_text = MenuText::Medium;
   ListRow rows[MAX_LIST_ROWS] = {};
   uint8_t row_count = 0;
   uint8_t selected_row = 0;

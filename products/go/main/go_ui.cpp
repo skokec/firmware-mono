@@ -3,6 +3,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 
 #include "common.h"
 #include "go_type_helpers.hpp"
@@ -16,6 +17,7 @@ static constexpr const char *SETUP_GUIDE_URL = "https://l.airgradient.net/GO";
 // Setting option labels
 // ---------------------------------------------------------------------------
 
+static const char *const TEXT_OPTIONS[] = {"Small", "Medium", "Large"};
 static const char *const UNITS_OPTIONS[] = {"C", "F"};
 static constexpr uint8_t UNITS_COUNT = 2;
 
@@ -344,6 +346,7 @@ DisplayValues UIManager::build_values(const BuildContext &ctx) const {
   v.pm_use_usaqi = ctx.pm_use_usaqi;
 
   // --- Screen navigation ---
+  v.menu_text = _menu_text;
   v.screen = _screen;
   v.active_metric = _active_metric;
   v.show_temp_hum = display_temp_hum_for_interval(setting_measure_interval_seconds());
@@ -550,6 +553,7 @@ bool UIManager::clear_expired_snackbar(uint32_t now_ms) {
 }
 
 void UIManager::sync_settings(const GoSettings &s) {
+  _menu_text = s.menu_text;
   _setting_units = s.use_fahrenheit ? 1 : 0;
   _setting_altitude_unit = s.use_feet ? 1 : 0;
   _setting_pm_display = s.pm_use_usaqi ? 1 : 0;
@@ -616,6 +620,7 @@ void UIManager::sync_settings(const GoSettings &s) {
 
 void UIManager::apply_to_settings(GoSettings &settings) const {
   // Boolean flags
+  settings.menu_text = _menu_text;
   settings.use_fahrenheit = (_setting_units == 1);
   settings.use_feet = (_setting_altitude_unit == 1);
   settings.pm_use_usaqi = (_setting_pm_display == 1);
@@ -963,7 +968,7 @@ void UIManager::move_menu(int delta) {
 }
 
 void UIManager::move_settings(int delta) {
-  // All Settings rows fit on one page.
+  // The renderer scrolls to the selected logical row.
   _settings_index = (uint8_t)wrap((int)_settings_index + delta, SETTINGS_TOTAL);
 }
 
@@ -1027,9 +1032,11 @@ const UIManager::SettingId *UIManager::group_items(Screen screen, uint8_t &count
                                              SettingId::GpsMode, SettingId::Buzzer,
                                              SettingId::LocalServer};
   static constexpr SettingId DISPLAY_TOUCH[] = {
-      SettingId::PinnedChart,       SettingId::Units,    SettingId::AltitudeUnit,
-      SettingId::PmDisplay,         SettingId::AutoLock, SettingId::BackLedIndicator,
-      SettingId::BackLedBrightness, SettingId::TouchLed};
+      SettingId::PinnedChart,      SettingId::Units,
+      SettingId::AltitudeUnit,     SettingId::PmDisplay,
+      SettingId::AutoLock,         SettingId::TextSize,
+      SettingId::BackLedIndicator, SettingId::BackLedBrightness,
+      SettingId::TouchLed};
   static_assert(sizeof(OPERATIONS) / sizeof(OPERATIONS[0]) + 2 <= MAX_LIST_ROWS);
   static_assert(sizeof(DISPLAY_TOUCH) / sizeof(DISPLAY_TOUCH[0]) + 2 <= MAX_LIST_ROWS);
 
@@ -1058,6 +1065,8 @@ int UIManager::setting_measure_interval_seconds() const {
 
 uint8_t UIManager::setting_option_count(SettingId setting_id) const {
   switch (setting_id) {
+  case SettingId::TextSize:
+    return std::size(TEXT_OPTIONS);
   case SettingId::Units:
     return UNITS_COUNT;
   case SettingId::AltitudeUnit:
@@ -1097,6 +1106,8 @@ uint8_t UIManager::setting_option_count(SettingId setting_id) const {
 
 uint8_t UIManager::setting_current_option(SettingId setting_id) const {
   switch (setting_id) {
+  case SettingId::TextSize:
+    return static_cast<uint8_t>(_menu_text);
   case SettingId::Units:
     return _setting_units;
   case SettingId::AltitudeUnit:
@@ -1143,6 +1154,9 @@ void UIManager::apply_setting_choice(uint8_t option_index) {
   // reading back the new values and persisting to NVS.
 
   switch (_editing_setting_id) {
+  case SettingId::TextSize:
+    _menu_text = static_cast<MenuText>(option_index);
+    break;
   case SettingId::Units:
     _setting_units = option_index;
     break;
@@ -1912,6 +1926,10 @@ void UIManager::populate_settings_group_rows(DisplayValues &v) const {
   for (uint8_t i = 0; i < count; ++i) {
     char label[48] = {};
     switch (items[i]) {
+    case SettingId::TextSize:
+      snprintf(label, sizeof(label), "Menu Text: %s",
+               TEXT_OPTIONS[static_cast<uint8_t>(_menu_text)]);
+      break;
     case SettingId::Units:
       (void)snprintf(label, sizeof(label), "Temperature Unit: %s", UNITS_OPTIONS[_setting_units]);
       break;
@@ -1987,6 +2005,9 @@ void UIManager::populate_settings_choice_rows(DisplayValues &v) const {
   const char *const *options = nullptr;
 
   switch (_editing_setting_id) {
+  case SettingId::TextSize:
+    options = TEXT_OPTIONS;
+    break;
   case SettingId::Units:
     options = UNITS_OPTIONS;
     break;

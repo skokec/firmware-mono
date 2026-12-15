@@ -343,6 +343,10 @@
           "expected_result": "Portable mode is selected."
         },
         {
+          "action": "Record Menu Text in Settings > Display & Touch. Choose Large, scroll through Display & Touch and inspect the longest labels. Restore the recorded size.",
+          "expected_result": "Text is bold, the highlight covers all lines of the selected item, and scrolling leaves no clipped labels or stale pixels."
+        },
+        {
           "action": "Open Main Menu > Settings > Operations > Buzzer.",
           "expected_result": "The Buzzer choice screen is displayed."
         },
@@ -374,6 +378,10 @@
         {
           "action": "Select Portable mode.",
           "expected_result": "Portable mode is selected."
+        },
+        {
+          "action": "Record Menu Text in Settings > Display & Touch. Choose Large, scroll through Display & Touch and inspect the longest labels. Restore the recorded size.",
+          "expected_result": "Text is bold, the highlight covers all lines of the selected item, and scrolling leaves no clipped labels or stale pixels."
         },
         {
           "action": "Open Main Menu > Settings > Operations > Buzzer.",

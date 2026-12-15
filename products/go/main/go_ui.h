@@ -319,6 +319,7 @@ private:
   // Setting/action identities are independent of their menu row positions.
   enum class SettingId : uint8_t {
     None,
+    TextSize,
     Units,
     AltitudeUnit,
     PmDisplay,
@@ -381,6 +382,7 @@ private:
 
   // Internal settings state.
   // Synced from GoSettings via sync_settings() at startup.
+  MenuText _menu_text = MenuText::Medium;
   uint8_t _setting_units = 0;         // 0=C, 1=F
   uint8_t _setting_altitude_unit = 0; // 0=m, 1=ft
   uint8_t _setting_pm_display = 0;    // 0=ug/m3, 1=USAQI

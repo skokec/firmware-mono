@@ -1242,8 +1242,60 @@ void draw_provisioning_action_row(u8g2_t *u, const char *text, int y, bool selec
   }
 }
 
+// The e-paper is only 128 pixels wide. Measure and wrap in the selected
+// font, then scroll by whole rows so the highlight never splits a value.
+void draw_settings_rows(u8g2_t *u, const DisplayValues &v) {
+  const auto font = v.menu_text == MenuText::Large   ? u8g2_font_helvB14_tf
+                    : v.menu_text == MenuText::Small ? u8g2_font_helvB10_tf
+                                                     : u8g2_font_helvB12_tf;
+  u8g2_SetFont(u, font);
+  constexpr int LEFT = 4;
+  constexpr int WIDTH = SCREEN_W - 2 * LEFT - 4;
+  const int bottom = v.snackbar_text ? SNACKBAR_Y : BODY_Y + BODY_H;
+  const int line = u8g2_GetAscent(u) - u8g2_GetDescent(u) + 2;
+  WrapLine lines[6];
+  auto wrap = [&](uint8_t row) {
+    return compute_wrapped_lines(v.rows[row].text, WIDTH, u8g2_str_width_fn, u, lines, 6);
+  };
+  uint8_t heights[MAX_LIST_ROWS]{};
+  for (uint8_t i = 0; i < v.row_count; ++i)
+    heights[i] = 6 + line * wrap(i);
+  const auto window =
+      go_display_geometry::menu_window(heights, v.row_count, v.selected_row, bottom - BODY_Y);
+  int y = BODY_Y;
+  for (uint8_t i = window.first; i < window.end; ++i) {
+    const bool selected = i == v.selected_row && !v.rows[i].disabled;
+    if (selected) {
+      u8g2_DrawBox(u, 0, y, SCREEN_W - 4, heights[i] - 1);
+      u8g2_SetDrawColor(u, 1);
+    }
+    const size_t count = wrap(i);
+    for (size_t j = 0; j < count; ++j) {
+      char text[sizeof(ListRow::text)];
+      memcpy(text, lines[j].begin, lines[j].length);
+      text[lines[j].length] = 0;
+      draw_text(u, LEFT, y + 3 + u8g2_GetAscent(u) + line * j, text);
+    }
+    u8g2_SetDrawColor(u, 0);
+    y += heights[i];
+    if (i == 1)
+      u8g2_DrawHLine(u, LEFT, y - 1, WIDTH);
+  }
+  if (window.first || window.end < v.row_count) {
+    const int track = bottom - BODY_Y;
+    u8g2_DrawVLine(u, SCREEN_W - 2, BODY_Y, track);
+    u8g2_DrawBox(u, SCREEN_W - 3, BODY_Y + window.first * track / v.row_count, 3,
+                 (window.end - window.first) * track / v.row_count);
+  }
+}
+
 // Draw list/menu rows with selection highlight.
 void draw_list_rows(u8g2_t *u, const DisplayValues &v, bool full_screen) {
+  if (full_screen && v.show_separator_after_back && v.screen != Screen::TrackingStatus &&
+      v.screen != Screen::About) {
+    draw_settings_rows(u, v);
+    return;
+  }
   const int row_base_y = full_screen ? 20 : 166;
   constexpr int ROW_RECT_H = 20;
   constexpr int ROW_STEP = 22;

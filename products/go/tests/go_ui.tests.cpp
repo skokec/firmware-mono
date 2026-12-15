@@ -135,6 +135,28 @@ static void check_rows(UIManager &ui, std::initializer_list<const char *> expect
     CHECK(std::string(values.rows[row++].text) == text);
 }
 
+TEST_CASE("Menu text follows saved size and wraps complete logical rows", "[UIManager][settings]") {
+  UIManager ui(DEFAULT_UI_CONFIG);
+  GoSettings settings{};
+  ui.sync_settings(settings);
+  go_to_group(ui, "Display & Touch");
+  open_row(ui, "Menu Text");
+  CHECK(open_row(ui, "Large").action == UIAction::SettingsChanged);
+  ui.apply_to_settings(settings);
+  CHECK(settings.menu_text == MenuText::Large);
+  CHECK(ui.build_values(make_default_ctx()).menu_text == MenuText::Large);
+  const uint8_t heights[] = {24, 24, 44, 65, 24, 44, 65, 24, 24, 44, 45};
+  for (uint8_t selected = 0; selected < 11; ++selected) {
+    const auto window = go_display_geometry::menu_window(heights, 11, selected, 214);
+    CHECK(window.first <= selected);
+    CHECK(window.end > selected);
+    int height = 0;
+    for (uint8_t i = window.first; i < window.end; ++i)
+      height += heights[i];
+    CHECK(height <= 214);
+  }
+}
+
 TEST_CASE("UIManager: agreed menu hierarchy", "[UIManager][nav][redesign]") {
   UIManager ui(DEFAULT_UI_CONFIG);
   press(ui, InputSource::TouchEnter);
@@ -156,8 +178,8 @@ TEST_CASE("UIManager: agreed menu hierarchy", "[UIManager][nav][redesign]") {
   double_press(ui);
   open_row(ui, "Display & Touch");
   check_rows(ui, {"Exit", "Back", "Pinned Chart", "Temperature Unit: C", "Altitude Unit: m",
-                  "PM Display: ug/m3", "Auto Lock: Off", "LED Indicator: AQI", "LED Brightness",
-                  "Touch LED: Off"});
+                  "PM Display: ug/m3", "Auto Lock: Off", "Menu Text: Medium", "LED Indicator: AQI",
+                  "LED Brightness", "Touch LED: Off"});
   double_press(ui);
   open_row(ui, "Hardware Test");
   check_rows(ui, {"Exit", "Back", "Peripheral Test", "GPS Test", "Accelerometer Test",
@@ -172,7 +194,8 @@ TEST_CASE("UIManager: V2 hides Touch LED without breaking Display & Touch naviga
   go_to_group(ui, "Display & Touch");
 
   check_rows(ui, {"Exit", "Back", "Pinned Chart", "Temperature Unit: C", "Altitude Unit: m",
-                  "PM Display: ug/m3", "Auto Lock: Off", "LED Indicator: AQI", "LED Brightness"});
+                  "PM Display: ug/m3", "Auto Lock: Off", "Menu Text: Medium", "LED Indicator: AQI",
+                  "LED Brightness"});
 
   select_row(ui, "LED Brightness");
   press(ui, InputSource::TouchDown);
@@ -498,7 +521,7 @@ TEST_CASE("UIManager: grouped menus wrap and return to their parent",
   const MenuCase cases[] = {
       {nullptr, Screen::Settings, "Operations", "About Device", 8},
       {"Operations", Screen::Operations, "Measure Int.", "Buzzer: Off", 6},
-      {"Display & Touch", Screen::DisplayTouch, "Pinned Chart", "Touch LED: Off", 10},
+      {"Display & Touch", Screen::DisplayTouch, "Pinned Chart", "Touch LED: Off", 11},
       {"Hardware Test", Screen::HardwareTest, "Peripheral Test", "Play Melody", 7},
   };
   for (const auto &item : cases) {

@@ -15,6 +15,7 @@ struct GoSettings {
   int energy_saving_measure_interval_seconds = ENERGY_SAVING_MEASURE_INTERVAL_SECONDS_DEFAULT;
 
   // --- Display ---
+  MenuText menu_text = MenuText::Medium;
   bool use_fahrenheit = false;
   bool use_feet = false;
   bool pm_use_usaqi = false;
